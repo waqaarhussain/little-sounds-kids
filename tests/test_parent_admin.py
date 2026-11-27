@@ -30,6 +30,8 @@ class ParentAdminTests(unittest.TestCase):
         cls.old_environment = {name: os.environ.get(name) for name in cls.environment}
         os.environ.update(cls.environment)
         sys.path.insert(0, str(ROOT / "server"))
+        import admin_store
+        importlib.reload(admin_store)
         cls.module = importlib.import_module("app")
         cls.app = cls.module.app
         cls.app.config.update(TESTING=True)
@@ -135,6 +137,17 @@ class ParentAdminTests(unittest.TestCase):
             ).fetchall()
         self.assertEqual(len(rows), 2)
         self.assertEqual({row["profile"] for row in rows}, {"Ada"})
+
+    def test_pin_limit_cannot_be_bypassed_by_changing_device_cookie(self):
+        client = self.app.test_client()
+        for number in range(8):
+            client.set_cookie(self.module.COOKIE_NAME, "random-" + str(number))
+            self.assertEqual(client.post("/api/admin/unlock", json={"pin": "9999"}).status_code, 403)
+        client.set_cookie(self.module.COOKIE_NAME, "another-device")
+        self.assertEqual(client.post("/api/admin/unlock", json={"pin": "6248"}).status_code, 429)
+        self.assertEqual(client.post("/api/profile/switch", json={"profile": "Ada", "pin": "6248"}).status_code, 429)
+        with self.store.database() as connection:
+            connection.execute("DELETE FROM admin_attempts")
 
     def test_phonics_library_and_parent_buttons(self):
         sounds = json.loads((ROOT / "site/sounds/sounds.json").read_text())

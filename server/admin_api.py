@@ -78,6 +78,37 @@ def register_admin(app, context):
         return body if isinstance(body, dict) else None
 
     @app.before_request
+    def protect_parent_pin():
+        if request.method != "POST" or request.path not in {
+            "/api/admin/unlock", "/api/profile/switch", "/api/rewards/bonus",
+        }:
+            return None
+        body = json_body()
+        if body is None:
+            return jsonify(error="Send a JSON object."), 415
+        # Nginx overwrites this header. The API itself listens only on localhost.
+        address = request.headers.get("X-Real-IP") or request.remote_addr or "local"
+        identity = hashlib.sha256(address.encode()).hexdigest()
+        with store.database() as connection:
+            attempt = connection.execute(
+                "SELECT count,locked_until FROM admin_attempts WHERE identity=?", (identity,)
+            ).fetchone()
+            if attempt and attempt["locked_until"] > int(time.time()):
+                return jsonify(error="Too many PIN attempts. Wait five minutes."), 429
+            submitted = str(body.get("pin", ""))
+            if not re.fullmatch(r"[0-9]{4}", submitted) or not hmac.compare_digest(submitted, switch_pin):
+                count = (attempt["count"] if attempt else 0) + 1
+                lock_until = int(time.time()) + 300 if count >= 8 else 0
+                connection.execute(
+                    "INSERT INTO admin_attempts(identity,count,locked_until) VALUES(?,?,?) "
+                    "ON CONFLICT(identity) DO UPDATE SET count=excluded.count,locked_until=excluded.locked_until",
+                    (identity, 0 if lock_until else count, lock_until),
+                )
+                return jsonify(error="That PIN is not correct."), 403
+            connection.execute("DELETE FROM admin_attempts WHERE identity=?", (identity,))
+        return None
+
+    @app.before_request
     def parent_access():
         if not request.path.startswith("/api/admin/"):
             return None
@@ -120,26 +151,6 @@ def register_admin(app, context):
     @app.post("/api/admin/unlock")
     def unlock_parent():
         body = json_body()
-        identity = hashlib.sha256(
-            (request.cookies.get(device_cookie, "") or request.remote_addr or "local").encode()
-        ).hexdigest()
-        with store.database() as connection:
-            attempt = connection.execute(
-                "SELECT count,locked_until FROM admin_attempts WHERE identity=?", (identity,)
-            ).fetchone()
-            if attempt and attempt["locked_until"] > int(time.time()):
-                return jsonify(error="Too many PIN attempts. Wait five minutes."), 429
-            submitted_pin = str(body.get("pin", ""))
-            if not re.fullmatch(r"[0-9]{4}", submitted_pin) or not hmac.compare_digest(submitted_pin, switch_pin):
-                count = (attempt["count"] if attempt else 0) + 1
-                lock_until = int(time.time()) + 300 if count >= 8 else 0
-                connection.execute(
-                    "INSERT INTO admin_attempts(identity,count,locked_until) VALUES(?,?,?) "
-                    "ON CONFLICT(identity) DO UPDATE SET count=excluded.count,locked_until=excluded.locked_until",
-                    (identity, 0 if lock_until else count, lock_until),
-                )
-                return jsonify(error="That PIN is not correct."), 403
-            connection.execute("DELETE FROM admin_attempts WHERE identity=?", (identity,))
         device = current_device()
         device_token = device["token"] if device else secrets.token_urlsafe(32)
         with context["database"]() as connection:
