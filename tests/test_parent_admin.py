@@ -139,6 +139,8 @@ class ParentAdminTests(unittest.TestCase):
         self.assertEqual({row["profile"] for row in rows}, {"Ada"})
 
     def test_pin_limit_cannot_be_bypassed_by_changing_device_cookie(self):
+        with self.store.database() as connection:
+            connection.execute("DELETE FROM admin_attempts")
         client = self.app.test_client()
         for number in range(8):
             client.set_cookie(self.module.COOKIE_NAME, "random-" + str(number))
