@@ -6,6 +6,8 @@
   let profiles = ["Parent", "Child 1", "Child 2"];
   let parentProfile = "Parent";
   let childProfiles = ["Child 1", "Child 2"];
+  let startupActivity = null;
+  const combinedActivities = new Set(['count-and-choose','match-the-pairs','sort-colours-shapes','finish-the-pattern','odd-one-out','more-or-less','letter-hunt','number-hunt']);
   let resolveReady;
   const ready = new Promise(resolve => { resolveReady = resolve; });
   const escapeHtml = value => String(value ?? "").replace(/[&<>'"]/g, character => ({
@@ -51,6 +53,7 @@
     document.body.insertAdjacentHTML("beforeend", `
       <a class="site-brand" href="${sitePath("/")}" aria-label="Little Learners home"><span class="site-brand-mark">📚</span><span>Little Learners</span></a>
       <nav class="site-tools" aria-label="Site controls">
+        <a class="site-tool-button site-tool-icon" href="/admin/" aria-label="Parent Admin">⚙️</a>
         <a class="site-tool-button site-tool-icon" href="${sitePath("/")}" aria-label="Little Learners home">🏠</a>
         ${phonicsTools}
         <button class="site-tool-button site-tool-icon" id="siteGiveSticker" type="button" aria-label="Give a good behaviour sticker">🎁</button>
@@ -418,7 +421,9 @@
     document.getElementById("profilePinInput").addEventListener("keydown", event => { if (event.key === "Enter") confirmSwitch(); });
     document.getElementById("profileCancel").addEventListener("click", () => { document.getElementById("profileModal").hidden = true; });
     try {
-      const status = await api("/api/profile");
+      const activity = currentActivity();
+      const status = await api(combinedActivities.has(activity) ? '/api/activity/start?activity='+encodeURIComponent(activity) : '/api/profile');
+      if (status.variant) startupActivity = status;
       profiles = status.profiles || profiles;
       parentProfile = status.parent_profile || profiles[0];
       childProfiles = status.child_profiles || profiles.slice(1);
@@ -430,16 +435,30 @@
     }
   }
 
+  async function startActivity(activity) {
+    await ready;
+    if (startupActivity && startupActivity.activity === activity) {
+      const start = startupActivity;
+      startupActivity = null;
+      return [start.progress, start.variant];
+    }
+    const start = await api('/api/activity/start?activity='+encodeURIComponent(activity));
+    return [start.progress, start.variant];
+  }
+
   window.ProfileShell = Object.freeze({
-    ready, claimReward, giveSticker: openBonusReward, url: sitePath,
+    ready, startActivity, claimReward, giveSticker: openBonusReward, url: sitePath,
     get parentProfile() { return parentProfile; },
     get childProfiles() { return [...childProfiles]; },
     get profile() { return profile; }
   });
 
   createInterface();
+  const loadingMessage = document.getElementById('feedback');
+  if (loadingMessage && combinedActivities.has(currentActivity())) loadingMessage.textContent='Loading your activity…';
   registerAppWorker();
   startActivityTracking();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 })();
+

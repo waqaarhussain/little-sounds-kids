@@ -1,0 +1,29 @@
+name: VPS checks
+on:
+  push:
+    branches: [main, vps-little-learners-20261127]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install web dependencies
+        run: python -m pip install -r server/requirements.txt
+      - name: Compile Python sources
+        run: python -m compileall -q server generate_book.py generate_stickers.py narrate_books.py cache_phonics_audio.py sticker_pack.py tests
+      - name: Check shell scripts
+        run: |
+          for script in install.sh update-live rollback-live setup-admin generate-book generate-stickers narrate-books backup cache-phonics; do
+            bash -n "$script"
+          done
+      - name: Check browser scripts
+        run: python tests/check_web_scripts.py
+      - name: Check parent controls and independent activities
+        run: python -m unittest discover -s tests -p test_*.py -v

@@ -1,4 +1,4 @@
-const CACHE_NAME = "little-learners-shell-v2";
+const CACHE_NAME = "little-learners-vps-admin-v1";
 const APP_SHELL = [
   "/",
   "/games/",
@@ -32,7 +32,7 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/sticker-images/") || url.pathname.startsWith("/generated-books/")) {
+  if (url.pathname.startsWith("/admin") || url.pathname.startsWith("/api/") || url.pathname.startsWith("/sticker-images/") || url.pathname.startsWith("/generated-books/")) {
     return;
   }
 

@@ -142,8 +142,6 @@ def create_pack(destination, include_books=True):
         SELECT DISTINCT s.id, s.category, s.serial, s.image_path, s.active, s.staged,
                s.created_at, s.retired_at, s.sha256, s.phash, s.dhash, s.colorhash, s.prompt
         FROM catalog_stickers s
-        LEFT JOIN catalog_rewards r ON r.sticker_id = s.id
-        WHERE (s.active = 1 AND s.staged = 0) OR r.sticker_id IS NOT NULL
         ORDER BY s.category, s.serial
         """
     ).fetchall()
@@ -212,6 +210,7 @@ def create_pack(destination, include_books=True):
         "SELECT category, sha256, phash, dhash, colorhash, prompt, created_at FROM sticker_history ORDER BY category, created_at, sha256"
     )]
     activity_variants = []
+    exported_attempts = {}
     for row in connection.execute(
         """
         SELECT profile, activity, attempt, signature, plan_json, completed, created_at
@@ -219,14 +218,16 @@ def create_pack(destination, include_books=True):
         ORDER BY profile, activity, attempt
         """
     ):
-        profile_slot = profile_slots.get(row["profile"])
+        profile_slot = profile_slots.get(row["profile"].split("|device:", 1)[0])
         if not profile_slot:
             continue
+        identity = (profile_slot, row["activity"])
+        exported_attempts[identity] = exported_attempts.get(identity, 0) + 1
         activity_variants.append(
             {
                 "profile_slot": profile_slot,
                 "activity": row["activity"],
-                "attempt": int(row["attempt"]),
+                "attempt": exported_attempts[identity],
                 "signature": row["signature"],
                 "plan_json": row["plan_json"],
                 "completed": int(row["completed"]),
@@ -242,8 +243,19 @@ def create_pack(destination, include_books=True):
                 continue
             content_hash = hashlib.sha256(source.read_bytes()).hexdigest()
             book_files.append({"path": relative.as_posix(), "sha256": content_hash})
+    phonics_root = SITE_ROOT / "phonics-audio"
+    phonics_files = []
+    if phonics_root.is_dir():
+        for source in sorted(path for path in phonics_root.rglob("*") if path.is_file() and not path.is_symlink()):
+            relative = source.relative_to(phonics_root)
+            if source.suffix not in {".mp3", ".wav", ".sha256"} or source.name.startswith("."):
+                continue
+            phonics_files.append({
+                "path": relative.as_posix(),
+                "sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+            })
     manifest = {
-        "format": 5,
+        "format": 6,
         "created_at": utc_now(),
         "target_per_theme": TARGET,
         "themes": list(THEMES),
@@ -252,6 +264,7 @@ def create_pack(destination, include_books=True):
         "rewards": rewards,
         "activity_variants": activity_variants,
         "book_files": book_files,
+        "phonics_files": phonics_files,
     }
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(destination.suffix + ".tmp")
@@ -262,6 +275,8 @@ def create_pack(destination, include_books=True):
             archive.add(public_source, arcname=public_name, recursive=False)
         for book_file in book_files:
             archive.add(BOOKS_ROOT / book_file["path"], arcname="books/" + book_file["path"], recursive=False)
+        for audio in phonics_files:
+            archive.add(phonics_root / audio["path"], arcname="phonics/" + audio["path"], recursive=False)
     temporary.replace(destination)
     print(
         f"Created {destination} with {len(items)} sticker files, {len(rewards)} anonymised album entries, "
@@ -291,8 +306,8 @@ def restore_pack(source):
     with tarfile.open(source, "r:gz") as archive:
         manifest = json.loads(member_bytes(archive, "manifest.json"))
         format_version = int(manifest.get("format", 0))
-        if format_version not in (2, 3, 4, 5) or tuple(manifest.get("themes", [])) != THEMES:
-            raise RuntimeError("This is not a compatible Little Sounds sticker pack.")
+        if format_version not in (2, 3, 4, 5, 6) or tuple(manifest.get("themes", [])) != THEMES:
+            raise RuntimeError("This is not a compatible Little Learners sticker pack.")
         items = manifest.get("stickers", [])
         if format_version == 2:
             if len(items) != TARGET * len(THEMES):
@@ -416,6 +431,19 @@ def restore_pack(source):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(content)
                 restored_book_files += 1
+        if format_version >= 6:
+            for audio in manifest.get("phonics_files", []):
+                relative = Path(str(audio.get("path", "")))
+                if relative.is_absolute() or not relative.parts or any(part in ("", ".", "..") for part in relative.parts):
+                    raise RuntimeError("Sticker pack contains an unsafe phonics audio path.")
+                if relative.suffix not in {".mp3", ".wav", ".sha256"}:
+                    raise RuntimeError("Sticker pack contains an invalid phonics audio file.")
+                content = member_bytes(archive, "phonics/" + relative.as_posix())
+                if hashlib.sha256(content).hexdigest() != audio.get("sha256"):
+                    raise RuntimeError("Sticker pack checksum failed for a phonics audio file.")
+                target = SITE_ROOT / "phonics-audio" / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(content)
         connection.commit()
     connection.close()
     print(
@@ -479,7 +507,7 @@ def upload_pack(source, repository):
             {
                 "tag_name": RELEASE_TAG,
                 "target_commitish": "main",
-                "name": "Reusable Little Sounds sticker pack",
+                "name": "Reusable Little Learners sticker pack",
                 "body": "Generated stickers and books plus anonymised child album positions, used-sticker state and game-plan memory for fresh family VPS installations.",
                 "draft": False,
                 "prerelease": False,
@@ -495,7 +523,7 @@ def upload_pack(source, repository):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Create, restore or upload the reusable Little Sounds sticker pack.")
+    parser = argparse.ArgumentParser(description="Create, restore or upload the reusable Little Learners sticker pack.")
     subparsers = parser.add_subparsers(dest="command", required=True)
     create_parser = subparsers.add_parser("create")
     create_parser.add_argument("--output", type=Path, default=DEFAULT_ARCHIVE)

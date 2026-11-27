@@ -495,18 +495,20 @@ def write_status(connection, running=True, message=""):
             f'<section><h2>{html.escape(details["label"])} <small>{active}/{TARGET} active · {used_active} due for refill · {staged} staged · {history} ever made</small></h2><div class="grid">{cards}</div></section>'
         )
     state = "Generator running" if running else "Generator finished"
-    page = f'''<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="30"><title>Sticker Generator</title><style>*{{box-sizing:border-box}}body{{margin:0;padding:24px clamp(14px,4vw,44px);font-family:ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;color:#243557;background:linear-gradient(155deg,#64cdf5,#f4e9ff 50%,#fff0a6)}}header,main{{max-width:1100px;margin:auto}}header{{text-align:center}}h1{{font-size:clamp(2rem,7vw,4.4rem);margin:0;text-shadow:0 4px #fff}}header p{{font-weight:900}}section{{margin:30px 0;padding:18px;border:5px solid #fff;border-radius:28px;background:#ffffffb8;box-shadow:0 9px 24px #40547b24}}h2{{margin:0 0 14px}}h2 small{{color:#7258e8;font-size:.7em}}.grid{{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}}article{{position:relative;aspect-ratio:1;border-radius:20px;background:#fff;box-shadow:0 6px 14px #35476a20;display:grid;place-items:center;overflow:hidden}}article span{{position:absolute;z-index:2;top:7px;left:7px;padding:5px 8px;border-radius:99px;background:#ffe15c;font-weight:1000}}article small{{position:absolute;right:7px;bottom:7px;padding:4px 7px;border-radius:99px;background:#fff;font-weight:900}}img{{width:100%;height:100%;object-fit:contain}}@media(max-width:760px){{.grid{{grid-template-columns:repeat(2,minmax(0,1fr))}}}}</style></head><body><header><h1>✨ {state}</h1><p>{html.escape(message)}</p><p>This page refreshes every 30 seconds.</p><p><a href="/">◀ Back to Little Sounds</a></p></header><main>{''.join(sections)}</main></body></html>'''
+    page = f'''<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="30"><title>Sticker Generator</title><style>*{{box-sizing:border-box}}body{{margin:0;padding:24px clamp(14px,4vw,44px);font-family:ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;color:#243557;background:linear-gradient(155deg,#64cdf5,#f4e9ff 50%,#fff0a6)}}header,main{{max-width:1100px;margin:auto}}header{{text-align:center}}h1{{font-size:clamp(2rem,7vw,4.4rem);margin:0;text-shadow:0 4px #fff}}header p{{font-weight:900}}section{{margin:30px 0;padding:18px;border:5px solid #fff;border-radius:28px;background:#ffffffb8;box-shadow:0 9px 24px #40547b24}}h2{{margin:0 0 14px}}h2 small{{color:#7258e8;font-size:.7em}}.grid{{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}}article{{position:relative;aspect-ratio:1;border-radius:20px;background:#fff;box-shadow:0 6px 14px #35476a20;display:grid;place-items:center;overflow:hidden}}article span{{position:absolute;z-index:2;top:7px;left:7px;padding:5px 8px;border-radius:99px;background:#ffe15c;font-weight:1000}}article small{{position:absolute;right:7px;bottom:7px;padding:4px 7px;border-radius:99px;background:#fff;font-weight:900}}img{{width:100%;height:100%;object-fit:contain}}@media(max-width:760px){{.grid{{grid-template-columns:repeat(2,minmax(0,1fr))}}}}</style></head><body><header><h1>✨ {state}</h1><p>{html.escape(message)}</p><p>This page refreshes every 30 seconds.</p><p><a href="/">◀ Back to Little Learners</a></p></header><main>{''.join(sections)}</main></body></html>'''
     STATUS_ROOT.mkdir(parents=True, exist_ok=True)
     temporary = STATUS_ROOT / "index.tmp"
     temporary.write_text(page)
     temporary.replace(STATUS_ROOT / "index.html")
 
 
-def replenish_category(connection, client, category):
+def replenish_category(connection, client, category, through_serial=None):
     details = THEMES[category]
     active, used_active, staged = inventory(connection, category)
     needed = max(0, TARGET - (active - used_active))
     to_generate = max(0, needed - staged)
+    if through_serial is not None:
+        to_generate = max(to_generate, through_serial - (next_serial(connection, category) - 1))
     print(f"{details['label']}: {active} active, {used_active} used, {staged} staged, {to_generate} new needed.", flush=True)
     successful = 0
     consecutive_failures = 0
@@ -541,9 +543,13 @@ def replenish_category(connection, client, category):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Fill and replenish the Little Sounds shared sticker books.")
+    parser = argparse.ArgumentParser(description="Fill and replenish the Little Learners shared sticker books.")
     parser.add_argument("--target", type=int, default=TARGET)
+    parser.add_argument("--category", choices=sorted(THEMES))
+    parser.add_argument("--through-serial", type=int)
     args = parser.parse_args()
+    if args.through_serial is not None and (not args.category or args.through_serial < 1):
+        raise ValueError("--through-serial requires a theme and a positive serial.")
     if args.target != TARGET:
         raise ValueError(f"This site is configured for exactly {TARGET} active stickers per theme.")
     api_key = os.environ.get("OPENAI_API_KEY", "")
@@ -565,13 +571,14 @@ def main():
         raise RuntimeError(f"The OpenAI API key could not be verified: {error}") from error
     write_status(connection, True, "Checking the shared 100-sticker catalogues…")
     errors = []
-    for category in THEMES:
+    selected = [args.category] if args.category else list(THEMES)
+    for category in selected:
         try:
-            replenish_category(connection, client, category)
+            replenish_category(connection, client, category, args.through_serial)
         except Exception as error:
             errors.append(f"{THEMES[category]['label']}: {error}")
             print(f"FAILED {THEMES[category]['label']}: {error}", flush=True)
-    message = "All seven shared sticker books are ready." if not errors else "Some themes need another generate-stickers run: " + " | ".join(errors)
+    message = "The selected shared sticker books are ready." if not errors else "Some themes need another generate-stickers run: " + " | ".join(errors)
     write_status(connection, False, message)
     connection.close()
     if errors:

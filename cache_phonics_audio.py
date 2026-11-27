@@ -17,7 +17,7 @@ WORD_AUDIO_ROOT = Path("/var/www/little-sounds/phonics-audio/words")
 TTS_MODEL = os.environ.get("LITTLE_SOUNDS_TTS_MODEL", "gpt-4o-mini-tts")
 TTS_VOICE = os.environ.get("LITTLE_SOUNDS_TTS_VOICE", "marin")
 VOICE_PROFILE = (
-    "Use the Marin voice in the same warm, friendly, feminine-sounding British English style as the Little Sounds book Read Aloud voice. "
+    "Use the Marin voice in the same warm, friendly, feminine-sounding British English style as the Little Learners book Read Aloud voice. "
     "Speak slowly and clearly for children aged three to five. Keep exactly the same voice character, speaking pace, energy, "
     "microphone distance and volume for every object name. Use natural British vocabulary and pronunciation, never American wording."
 )
@@ -26,6 +26,17 @@ WORD_INSTRUCTIONS = (
     f"{VOICE_PROFILE} Say only the supplied object name, exactly once. Pronounce it naturally in British English "
     "for a four-year-old child. Do not introduce it, spell it, define it, place it in a sentence or add a sound effect."
 )
+
+SOUND_BANK = Path("/var/www/little-sounds/sounds/sounds.json")
+SOUND_AUDIO_ROOT = Path("/var/www/little-sounds/phonics-audio/sounds")
+SOUND_INSTRUCTIONS = (
+    f"{VOICE_PROFILE} Produce only one isolated phoneme for UK school phonics. "
+    "Do not say a letter name, the example word, a sentence or an explanation. "
+    "Use the phonetic sound and example word in the request to identify the phoneme. "
+    "Avoid adding an 'uh' sound. Keep stop consonants short and fricatives clear."
+)
+SOUND_CACHE_VERSION = "pure-sounds-uk-v1"
+
 
 def slug(word):
     return re.sub(r"[^a-z0-9]+", "-", word.lower()).strip("-")
@@ -146,6 +157,44 @@ def load_words():
     return words
 
 
+
+def create_sound(client, sound, number, total):
+    text = (
+        f"The isolated British English phoneme /{sound['ipa']}/, "
+        f"represented by {sound['letters']} in {sound['word']}."
+    )
+    return create_clip(
+        client,
+        label=f"phonics sound: {sound['letters']} as in {sound['word']}",
+        input_text=text,
+        instructions=SOUND_INSTRUCTIONS,
+        cache_version=SOUND_CACHE_VERSION,
+        destination=SOUND_AUDIO_ROOT / f"{sound['id']}.mp3",
+        audio_filter="loudnorm=I=-18:TP=-2:LRA=7",
+        max_duration=2.5,
+        number=number,
+        total=total,
+    )
+
+
+def load_sounds():
+    data = json.loads(SOUND_BANK.read_text(encoding="utf-8"))
+    if not isinstance(data, list) or len(data) < 40:
+        raise RuntimeError("The UK phonics sound bank is incomplete.")
+    identifiers = set()
+    for sound in data:
+        if (
+            not isinstance(sound, dict)
+            or type(sound.get("id")) is not int
+            or not 0 <= sound["id"] <= 200
+            or sound["id"] in identifiers
+            or any(not isinstance(sound.get(key), str) or not sound[key] for key in ("letters", "word", "ipa"))
+        ):
+            raise RuntimeError("The UK phonics sound bank contains an invalid entry.")
+        identifiers.add(sound["id"])
+    return data
+
+
 def main():
     key = os.environ.get("OPENAI_API_KEY", "")
     if not key:
@@ -156,6 +205,7 @@ def main():
     WORD_AUDIO_ROOT.mkdir(parents=True, exist_ok=True)
     WORD_AUDIO_ROOT.chmod(0o755)
     words = load_words()
+    sounds = load_sounds()
     client = OpenAI(api_key=key, timeout=180.0, max_retries=0)
     request_with_retry("API key check", lambda: client.models.list())
 
@@ -163,6 +213,11 @@ def main():
     for number, word in enumerate(words, 1):
         made_words += int(create_word(client, word, number, len(words)))
 
+    made_sounds = 0
+    for number, sound in enumerate(sounds, 1):
+        made_sounds += int(create_sound(client, sound, number, len(sounds)))
+
+    print(f"Pure sounds ready: {made_sounds} new clip(s), {len(sounds)} available.", flush=True)
     print(
         f"Object-word cache ready: {made_words} new UK object word(s), "
         f"{len(words)} object word(s) available locally.",

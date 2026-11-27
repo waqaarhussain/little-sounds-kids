@@ -12,11 +12,11 @@ elif [ -n "${1:-}" ]; then
 else
   book_message="It includes generated books and their narration."
 fi
-/usr/bin/python3 /opt/little-sounds/sticker_pack.py "${create_args[@]}"
+/usr/bin/flock /var/lib/little-sounds-jobs/generation.lock /usr/bin/python3 /opt/little-sounds/sticker_pack.py "${create_args[@]}"
 echo "Local reusable backup: $archive ($(du -h "$archive" | awk '{print $1}'))"
 echo "It includes stickers, both child albums, used/unused state and game-plan memory."
 echo "$book_message"
-echo "It never includes child names, PINs or API keys. The GitHub repository is public."
+echo "Profile names in album records are anonymised. Books retain their story text. PINs and API keys are excluded. The GitHub repository is public."
 read -r -p "Upload this backup to the public GitHub Release? [y/N]: " confirmation
 if [[ ! "$confirmation" =~ ^[Yy]$ ]]; then echo "Upload skipped. Copy $archive away from this VPS before resetting it."; exit 0; fi
 while true; do

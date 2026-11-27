@@ -15,7 +15,7 @@ case "${1:-start}" in
 esac
 
 if systemctl is-active --quiet "$service_name" 2>/dev/null; then
-  echo "The object-word cache is already being prepared. Watch it with: cache-words watch"
+  echo "The UK sound and object-word cache is already being prepared. Watch it with: cache-words watch"
   exit 0
 fi
 
@@ -42,5 +42,5 @@ if systemctl is-failed --quiet "$service_name"; then
   journalctl -u "$service_name" -n 40 --no-pager
   exit 1
 fi
-echo "UK object words are caching in the background; you can close Termius."
+echo "UK phonics sounds and object words are caching in the background; you can close Termius."
 echo "Watch it with: cache-words watch"

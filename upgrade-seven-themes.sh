@@ -21,7 +21,7 @@ for required in generate_stickers.py sticker_pack.py generate backup-stickers se
 done
 
 if [ ! -f "$database" ] || [ ! -f /etc/systemd/system/little-sounds.service ]; then
-  echo "The Little Sounds base site is not installed on this VPS yet."
+  echo "The Little Learners base site is not installed on this VPS yet."
   exit 1
 fi
 

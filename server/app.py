@@ -1014,6 +1014,14 @@ def get_or_create_activity_variant(connection, profile, activity):
     raise RuntimeError("Could not create a fresh activity. Please try again.")
 
 
+
+def progress_identity(device, activity):
+    """Keep each device's random exercises independent of the shared album."""
+    if activity in RANDOM_ACTIVITIES:
+        return device["profile"] + "|device:" + device["token"]
+    return device["profile"]
+
+
 @app.get("/api/activity/variant")
 def activity_variant():
     activity = request.args.get("activity", "")
@@ -1023,21 +1031,22 @@ def activity_variant():
         device = current_device(connection)
         if not device:
             return jsonify({"error": "Choose a profile first."}), 401
+        scope = progress_identity(device, activity)
         connection.execute("BEGIN IMMEDIATE")
         if activity == "spot-the-difference" and request.args.get("fresh") == "1":
             connection.execute(
                 "UPDATE activity_variants SET completed = 1 WHERE profile = ? AND activity = ? AND completed = 0",
-                (device["profile"], activity),
+                (scope, activity),
             )
             connection.execute(
                 "DELETE FROM activity_progress WHERE profile = ? AND activity = ?",
-                (device["profile"], activity),
+                (scope, activity),
             )
             connection.execute(
                 "DELETE FROM activity_sessions WHERE profile = ? AND activity = ?",
-                (device["profile"], activity),
+                (scope, activity),
             )
-        attempt, plan = get_or_create_activity_variant(connection, device["profile"], activity)
+        attempt, plan = get_or_create_activity_variant(connection, scope, activity)
         return jsonify({"activity": activity, "attempt": attempt, "plan": plan})
 
 
@@ -1404,7 +1413,7 @@ def activity_progress():
         device = current_device(connection)
         if not device:
             return jsonify({"error": "Choose a profile first."}), 401
-        profile = device["profile"]
+        profile = progress_identity(device, activity)
         expired = touch_activity_progress(connection, profile, activity)
         completed = [
             row[0]
@@ -1419,7 +1428,7 @@ def activity_progress():
                 "completed_items": completed,
                 "count": len(completed),
                 "total": len(ACTIVITY_ITEMS[activity]),
-                "parent_preview": profile == PARENT_PROFILE,
+                "parent_preview": device["profile"] == PARENT_PROFILE,
                 "expired": expired,
             }
         )
@@ -1434,7 +1443,7 @@ def touch_progress():
         device = current_device(connection)
         if not device:
             return jsonify({"error": "Choose a profile first."}), 401
-        profile = device["profile"]
+        profile = progress_identity(device, activity)
         expired = touch_activity_progress(connection, profile, activity)
         count = int(
             connection.execute(
@@ -1458,9 +1467,9 @@ def reset_progress():
         device = current_device(connection)
         if not device:
             return jsonify({"error": "Choose a profile first."}), 401
-        profile = device["profile"]
         connection.execute("BEGIN IMMEDIATE")
         for activity in activities:
+            profile = progress_identity(device, activity)
             connection.execute(
                 "DELETE FROM activity_progress WHERE profile = ? AND activity = ?",
                 (profile, activity),
@@ -1474,7 +1483,7 @@ def reset_progress():
                     "UPDATE activity_variants SET completed = 1 WHERE profile = ? AND activity = ? AND completed = 0",
                     (profile, activity),
                 )
-        return jsonify({"profile": profile, "reset": activities})
+        return jsonify({"profile": device["profile"], "reset": activities})
 
 
 @app.post("/api/progress/complete")
@@ -1488,7 +1497,8 @@ def complete_activity_item():
         device = current_device(connection)
         if not device:
             return jsonify({"error": "Choose a profile first."}), 401
-        profile = device["profile"]
+        reward_profile = device["profile"]
+        profile = progress_identity(device, activity)
         total = len(ACTIVITY_ITEMS[activity])
         connection.execute("BEGIN IMMEDIATE")
         variant_attempt = None
@@ -1518,7 +1528,7 @@ def complete_activity_item():
                     "cycle": None,
                     "reward_token": None,
                     "completed_items": [],
-                    "parent_preview": profile == PARENT_PROFILE,
+                    "parent_preview": reward_profile == PARENT_PROFILE,
                     "expired": False,
                 })
         expired = touch_activity_progress(connection, profile, activity)
@@ -1556,29 +1566,25 @@ def complete_activity_item():
             cycle = int(
                 connection.execute(
                     "SELECT COALESCE(MAX(cycle), 0) + 1 FROM activity_completions WHERE profile = ? AND activity = ?",
-                    (profile, activity),
+                    (reward_profile, activity),
                 ).fetchone()[0]
             )
             connection.execute(
                 "INSERT INTO activity_completions(profile, activity, cycle, completed_at) VALUES (?, ?, ?, ?)",
-                (profile, activity, cycle, now()),
+                (reward_profile, activity, cycle, now()),
             )
-            if profile != PARENT_PROFILE:
+            if reward_profile != PARENT_PROFILE:
                 connection.execute(
                     "DELETE FROM activity_progress WHERE profile = ? AND activity = ?",
-                    (profile, activity),
-                )
-                connection.execute(
-                    "DELETE FROM pending_rewards WHERE profile = ? AND activity = ?",
                     (profile, activity),
                 )
                 reward_token = secrets.token_urlsafe(24)
                 connection.execute(
                     "INSERT INTO pending_rewards(token, profile, activity, cycle, created_at) VALUES (?, ?, ?, ?, ?)",
-                    (reward_token, profile, activity, cycle, now()),
+                    (reward_token, reward_profile, activity, cycle, now()),
                 )
         completed_items = []
-        if not exercise_completed or profile == PARENT_PROFILE:
+        if not exercise_completed or reward_profile == PARENT_PROFILE:
             completed_items = [
                 row[0]
                 for row in connection.execute(
@@ -1598,10 +1604,53 @@ def complete_activity_item():
                 "cycle": cycle,
                 "reward_token": reward_token,
                 "completed_items": completed_items,
-                "parent_preview": profile == PARENT_PROFILE,
+                "parent_preview": reward_profile == PARENT_PROFILE,
                 "expired": expired,
             }
         )
+
+
+
+@app.get("/api/activity/start")
+def start_activity():
+    activity = request.args.get("activity", "")
+    if activity not in RANDOM_ACTIVITIES:
+        return jsonify(error="Choose a valid activity."), 400
+    with database() as connection:
+        device = current_device(connection)
+        profile_data = {
+            "profile": device["profile"] if device else None,
+            "profiles": PROFILES,
+            "parent_profile": PARENT_PROFILE,
+            "child_profiles": CHILD_PROFILES,
+            "needs_selection": device is None,
+            "setup_required": False,
+        }
+        if not device:
+            return jsonify(profile_data)
+        connection.execute("BEGIN IMMEDIATE")
+        scope = progress_identity(device, activity)
+        touch_activity_progress(connection, scope, activity)
+        attempt, plan = get_or_create_activity_variant(connection, scope, activity)
+        completed = [
+            row[0] for row in connection.execute(
+                "SELECT item FROM activity_progress WHERE profile=? AND activity=? ORDER BY completed_at",
+                (scope, activity),
+            )
+        ]
+        profile_data.update(
+            activity=activity,
+            progress={
+                "activity": activity,
+                "completed_items": completed,
+                "count": len(completed),
+                "total": len(ACTIVITY_ITEMS[activity]),
+                "parent_preview": device["profile"] == PARENT_PROFILE,
+                "expired": False,
+            },
+            variant={"activity": activity, "attempt": attempt, "plan": plan},
+        )
+        return jsonify(profile_data)
 
 
 @app.get("/api/health")
@@ -1620,3 +1669,6 @@ def health():
 
 
 initialise_database()
+
+from admin_api import register_admin
+register_admin(app, globals())

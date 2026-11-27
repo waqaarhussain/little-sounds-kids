@@ -132,24 +132,24 @@
     async function playCurrentSpread(){
       if(!reading||!active)return;playingFinalWords=false;window.clearTimeout(endingTimer);const thisPlay=++playId;byId("voiceStatus").textContent="Reading this page…";
       narration.src=narrationUrl();narration.currentTime=0;
-      try{await narration.play();}catch(_){if(thisPlay!==playId)return;stopReading("Narration is not ready yet. Ask a grown-up to run narrate-books.");}
+      try{await narration.play();}catch(_){if(thisPlay!==playId)return;stopReading("Narration is not ready yet. Ask a grown-up to prepare book narration in Parent Admin.");}
     }
     async function playFinalWords(){
       if(!reading||!active)return;playingFinalWords=true;const thisPlay=++playId;byId("voiceStatus").textContent="Finishing the story…";
       narration.src=finalWordsUrl();narration.currentTime=0;
-      try{await narration.play();}catch(_){if(thisPlay!==playId)return;stopReading("The final words are not ready yet. Ask a grown-up to run narrate-books.");}
+      try{await narration.play();}catch(_){if(thisPlay!==playId)return;stopReading("The final words are not ready yet. Ask a grown-up to prepare book narration in Parent Admin.");}
     }
     narration.addEventListener("ended",()=>{
       if(!reading||!active)return;const total=Math.ceil(active.pages.length/2);
       if(current>=total-1){
-        if(playingFinalWords){stopReading("Story finished! ⭐");return;}
+        if(playingFinalWords||active.combined_ending){stopReading("Story finished! ⭐");return;}
         const finishedPlay=playId;byId("voiceStatus").textContent="Almost finished…";
         endingTimer=window.setTimeout(()=>{if(reading&&active&&playId===finishedPlay)playFinalWords();},1000);
         return;
       }
       current++;draw(1);window.setTimeout(()=>{if(reading)playCurrentSpread();},480);
     });
-    narration.addEventListener("error",()=>{if(reading)stopReading("Narration is not ready yet. Ask a grown-up to run narrate-books.");});
+    narration.addEventListener("error",()=>{if(reading)stopReading("Narration is not ready yet. Ask a grown-up to prepare book narration in Parent Admin.");});
     byId("closeReader").onclick=closeBook;
     byId("readAloud").onclick=()=>{if(reading){stopReading();return;}reading=true;updateReadButton();playCurrentSpread();};
     byId("previousPage").onclick=()=>{if(current>0){current--;draw(-1);if(reading)playCurrentSpread();}};
@@ -164,3 +164,4 @@
   </script>
 </body>
 </html>
+

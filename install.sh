@@ -94,7 +94,7 @@ STATUS
 
 cat > /etc/systemd/system/little-sounds-sticker-generator.service <<'SYSTEMD'
 [Unit]
-Description=Fill and replenish Little Sounds sticker books
+Description=Fill and replenish Little Learners sticker books
 After=network-online.target little-sounds.service
 Wants=network-online.target
 
@@ -121,7 +121,7 @@ SYSTEMD
 
 cat > /etc/systemd/system/little-sounds-book-generator.service <<'SYSTEMD'
 [Unit]
-Description=Create Little Sounds 16-page storybooks
+Description=Create Little Learners 16-page storybooks
 After=network-online.target
 Wants=network-online.target
 
@@ -146,7 +146,7 @@ SYSTEMD
 
 cat > /etc/systemd/system/little-sounds-phonics-cache.service <<'SYSTEMD'
 [Unit]
-Description=Cache Little Sounds UK object-word audio
+Description=Cache Little Learners UK object-word audio
 After=network-online.target
 Wants=network-online.target
 
@@ -187,7 +187,7 @@ umask 077
 
 cat > /etc/systemd/system/little-sounds.service <<'SYSTEMD'
 [Unit]
-Description=Little Sounds profile and rewards service
+Description=Little Learners profile and rewards service
 After=network.target
 
 [Service]
@@ -211,8 +211,6 @@ SYSTEMD
 echo "[4/4] Publishing the mobile-friendly website..."
 install -d -m 0755 /var/www/little-sounds
 cp -a "$site_stage/." /var/www/little-sounds/
-rm -rf /var/www/little-sounds/books/rainbow-rescue /var/www/little-sounds/generated-books/narration/rainbow-rescue
-rm -f /var/www/little-sounds/generated-books/shelf-state.json
 chmod -R a+rX /var/www/little-sounds
 
 cat > /etc/nginx/sites-available/little-sounds <<'NGINX'
@@ -278,6 +276,7 @@ NGINX
 
 ln -sfn /etc/nginx/sites-available/little-sounds /etc/nginx/sites-enabled/little-sounds
 rm -f /etc/nginx/sites-enabled/default
+bash "$installer_dir/setup-admin"
 systemctl daemon-reload
 systemctl enable --now little-sounds nginx
 nginx -t
@@ -321,6 +320,8 @@ server_ip="$(hostname -I | awk '{print $1}')"
 echo
 echo "Installation complete."
 echo "Landing page: http://${server_ip}"
+echo "Sounds and blending: http://${server_ip}/sounds/"
+echo "Parent controls: http://${server_ip}/admin/"
 echo "Phonics book: http://${server_ip}/phonicsbook/"
 echo "Fun tracing: http://${server_ip}/handwriting/"
 echo "Count and Choose: http://${server_ip}/counting/"
@@ -346,7 +347,7 @@ echo "Keep generated stories but replace their pictures: repair-book"
 echo "Remove all books and narration, but remember old stories: clean"
 echo "Save stickers, albums, game memory and generated books: backup"
 echo "Save everything except generated books: backup no-books"
-echo "Cache UK object names: cache-words"
+echo "Prepare UK phonics and object-word audio: cache-phonics"
 echo "Future live updates: update-live (offers a rollback snapshot first)."
 echo "Restore the newest snapshot: rollback-live"
 echo "Full clean reinstall after backup: reset-vps"

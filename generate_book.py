@@ -24,7 +24,7 @@ REFERENCE_ROOT = Path(os.environ.get("LITTLE_SOUNDS_REFERENCE_ROOT", "/opt/littl
 SUPERKITTIES_REFERENCE = REFERENCE_ROOT / "superkitties.png"
 MANIFEST = BOOK_ROOT / "books.json"
 HISTORY = BOOK_ROOT / "story-history.json"
-TEXT_MODEL = os.environ.get("LITTLE_SOUNDS_TEXT_MODEL", "gpt-5-mini")
+TEXT_MODEL = os.environ.get("LITTLE_SOUNDS_TEXT_MODEL", "gpt-6.1-sol")
 IMAGE_MODEL = os.environ.get("LITTLE_SOUNDS_IMAGE_MODEL", "gpt-image-2")
 VISION_MODEL = os.environ.get("LITTLE_SOUNDS_VISION_MODEL", TEXT_MODEL)
 STORY_THEMES = os.environ.get("LITTLE_SOUNDS_STORY_THEMES", "Bluey, PJ Masks, SuperKitties and Paw Patrol")
@@ -539,6 +539,8 @@ solve the exact goal from the intro. Do not copy any title, plot, page wording o
 Use a new problem, setting, action order and ending. This is generated book number {number}.
 Earlier books to avoid repeating: {previous_notes}
 Previous attempt problem to fix: {last_problem or "none"}
+Parent story idea to incorporate while keeping the selected cast, safety and reading rules above:
+{json.dumps(os.environ.get("LITTLE_LEARNERS_BOOK_TOPIC", ""), ensure_ascii=False)}
 """
         try:
             response = request_with_retry(

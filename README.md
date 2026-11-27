@@ -1,70 +1,51 @@
 # Little Learners
 
-A private, mobile-friendly family learning site.
+A mobile-friendly family learning website hosted on your own Ubuntu VPS.
 
-## Included activities
+## Learning
+- UK English phonics A to Z, letter teams including sh, ch, ck, th, ng, and blending practice at `/sounds/`.
+- Picture phonics, handwriting, counting, pairs, sorting, patterns, comparisons, letter and number activities.
+- Generated storybooks with read-aloud narration and separate children's sticker albums.
+- Independent random activity plans for each device. Progress and rewards remain attached to the chosen child.
 
-- Fun Phonics: A to Z picture book and Find the Picture challenge
-- Fun Tracing: letters, 15 shapes and numbers 1 to 100
-- Count & Choose: 20 shuffled counting challenges
-- Match the Pairs: six picture pairs, previewed for three seconds first
-- Sort & Learn: 20 mixed colour and shape challenges
-- Finish the Pattern: 20 changing visual sequences
-- Odd One Out: 20 changing picture puzzles
-- Which Has More?: 20 changing comparison challenges
-- Character Dot-to-Dot: 35 to 60 ordered dots around a random themed character
-- Character Maze: procedurally generated touch and Apple Pencil mazes
-- Character Jigsaw: random themed pictures with 12, 20 or 24 pieces
-- Spot the Difference: two fresh themed characters with five to eight visual changes
-- Big Game Zone at `/games/`: seven full-screen replayable games with cross-theme character teams, random worlds, touch controls, sound, scoring and sticker rewards
-  - Little Heroes Rescue World
-  - Character Kart Racing
-  - Endless Rescue Runner
-  - Superhero Training Academy
-  - Pet Café Adventure
-  - Character Dance Party
-  - Hide & Seek World
-- Book shelf placeholder at `/books/`
-- Separate child sticker albums and parent-PIN profile switching
-- Ad-hoc good-behaviour sticker rewards
-- Sticker generation monitor at `/allstickers/`
+## Parent controls
+Open the settings cog or `/admin/` and enter your existing parent PIN. Create and download a full content backup, generate stickers or a book from a story idea, narrate books, and prepare phonics audio.
 
-This version is intentionally voice-free. It has no bundled MP3 files and the installer does not download or generate speech.
+Tasks run in a background service on the VPS. You can close the page and return to see progress or retry a failed task. Only the listed commands can run. The website does not expose a terminal.
 
-The site includes an installable web app manifest, iPhone/iPad icons and a safe app-shell service worker. Profiles, rewards, sticker pictures and generated books are never cached by the service worker. A secure HTTPS address is required for service-worker installation outside localhost.
+The worker reuses the API key already saved on the VPS. A replacement key can be saved from Parent Admin. Use HTTPS for access over the internet. Generating content uses your OpenAI API account and its normal usage charges. Learning from cached audio and existing books does not call OpenAI.
 
-## Reward rules
+New phonics audio must be prepared once from Parent Admin or with `cache-phonics`. Listen to the generated sounds before using them with children and follow your school's phonics programme.
 
-A full phonics alphabet, full letter set, full shape set, each ten-number tracing level, or a complete learning game earns one sticker choice. The sticker is peeled, revealed and saved without leaving the activity.
+## Update an existing VPS
+Run as root:
 
-Normal themes show a stable random selection of up to 20 unused stickers for the pending reward. Alphablocks shows up to 26, with one unused sticker for each available letter from A to Z.
+```sh
+update-live
+```
 
-Sticker use is stored separately for each child. A sticker remains available to the other child until both children have used it. The refill helper retires a sticker only after both children have used it.
+Accept the offered code snapshot. This installs the current main branch, configures the parent worker, preserves existing data and checks the web service. Failed updates restore the preceding code and service configuration. `rollback-live` restores a saved code snapshot.
 
-Incomplete activity progress resets after ten minutes without interaction. Each new game cycle gets a freshly shuffled plan, and exact completed plans are remembered so they are not served again. Completed rewards and sticker albums never expire.
+Keep the current OpenAI-hosted copy until the VPS version has been checked.
 
-## Live workflow
+## Backups
+The parent backup includes sticker originals, served pictures, sticker albums, activity memory, staged stickers, cached phonics and generated books including their audio. Profile names in album records are anonymised. Story text inside books is retained. API keys and the parent PIN are excluded.
 
-The live site is served at `/`. Run `update-live` to download `main`, offer a rollback snapshot, install the code, preserve sticker images and generated books, then health-check the service. Run `rollback-live` if a live update needs to be reversed.
+These content archives are not full machine backups. Save your VPS snapshot and configuration separately if you need disaster recovery of credentials and server settings. The parent worker keeps completed archives in a private server directory so you can download them. They are not published to GitHub.
 
-## Installation
+The existing CLI `backup` retains its release-publishing workflow. `backup no-books` excludes books.
 
-Run `install.sh` as root on a fresh Ubuntu VPS and provide the parent profile, two child profiles and four-digit switch PIN when prompted. The installer restores the reusable sticker pack from the `sticker-pack` GitHub Release automatically.
+## Fresh installation
+Use `install.sh` as root on Ubuntu. It asks for the parent profile, two child profiles and four-digit PIN. Existing commands remain available: `generate-stickers`, `generate-book`, `narrate-books`, `cache-phonics`, `repair-book`, `school-dinner-book`, `backup`, `update-live`, and `rollback-live`.
 
-## Sticker commands
+## Services and compatibility
+Nginx serves the frontend. Gunicorn runs the Flask API on localhost port 8787. A root background worker executes only validated, fixed generator commands. It shares a lock with the CLI generators so content jobs cannot overlap.
 
-- `generate-stickers` fills each theme to 100 active stickers.
-- `backup` includes stickers, albums, game-plan memory and generated books.
-- `backup no-books` includes stickers, albums and game-plan memory but excludes generated books.
-- `update-live` installs the latest `main` build while preserving live data.
-- `school-dinner-book` creates one temporary personalised school-dinner story; `school-dinner-book delete` removes only temporary school-dinner books.
-- `rollback-live` restores the latest saved code snapshot.
-- `reset-vps` verifies the published sticker backup, removes only the Little Learners installation and performs a clean reinstall.
+Existing `little-sounds` directory and service names remain for compatibility with saved content and installed commands. The site and project are called **Little Learners**. GitHub source URLs keep the original repository address until its repository name is changed in GitHub settings.
 
-Generated sticker images are stored under `/root/stickers/catalog` and served copies under `/var/www/little-sounds/sticker-images`.
-
-## Services
-
-- Nginx serves the site on port 80.
-- Gunicorn serves the local profile, progress and reward API on `127.0.0.1:8787`.
-- SQLite data is stored in `/var/lib/little-sounds/little-sounds.sqlite3`.
+- Data: `/var/lib/little-sounds/little-sounds.sqlite3`
+- Site: `/var/www/little-sounds`
+- Application: `/opt/little-sounds`
+- Key: `/root/.config/little-sounds/openai.env`
+- Worker: `little-learners-admin-worker.service`
+- Worker logs: `journalctl -u little-learners-admin-worker`

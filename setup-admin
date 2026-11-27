@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [ "$(id -u)" -ne 0 ]; then echo "Run setup-admin as root."; exit 1; fi
+source_root="$(cd "$(dirname "$0")" && pwd)"
+install -d -m 0755 /opt/little-sounds
+for module in admin_api.py admin_store.py admin_worker.py configure_admin.py deployment_state.py; do
+  install -m 0644 "$source_root/server/$module" "/opt/little-sounds/$module"
+done
+if [ -f /etc/little-sounds.env ]; then
+  set -a
+  . /etc/little-sounds.env
+  set +a
+fi
+/usr/bin/python3 /opt/little-sounds/configure_admin.py

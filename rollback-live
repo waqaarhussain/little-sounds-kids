@@ -20,10 +20,22 @@ echo "Selected snapshot: $(basename "$snapshot")"
 read -r -p "Restore this code to live while keeping albums, books and phonics audio? [y/N]: " confirmation
 [[ "$confirmation" =~ ^[Yy]$ ]] || { echo "Cancelled."; exit 0; }
 
+systemctl stop little-learners-admin-worker.service 2>/dev/null || true
 systemctl stop little-sounds.service
 rsync -a --delete --exclude sticker-images --exclude sticker-generator --exclude generated-books --exclude phonics-audio "$snapshot/site/" "$live_site/"
 rsync -a --delete "$snapshot/app/" "$live_app/"
 for path in "$snapshot/bin"/*; do [ -f "$path" ] && install -m 0755 "$path" "/usr/local/bin/$(basename "$path")"; done
+if [ -f "$snapshot/system/manifest.json" ] && [ -f "$snapshot/deployment_state.py" ]; then
+  python3 "$snapshot/deployment_state.py" restore "$snapshot/system"
+fi
+systemctl daemon-reload
+if [ -f "$live_app/admin_worker.py" ]; then
+  systemctl enable --now little-learners-admin-worker.service
+else
+  systemctl disable little-learners-admin-worker.service 2>/dev/null || true
+fi
+nginx -t
+systemctl reload nginx
 chmod -R a+rX "$live_site"
 systemctl restart little-sounds.service
 
