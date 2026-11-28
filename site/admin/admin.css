@@ -1,1 +1,60 @@
-:root{font:17px 'Trebuchet MS',system-ui,sans-serif;color:#293153;background:#f3f0fb}*{box-sizing:border-box}body{margin:0}header{background:#fff;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:20px max(20px,calc((100vw - 1120px)/2));border-bottom:1px solid #ded9ed}a{color:#5c42bd;text-decoration:none;font-weight:800}header a:first-child{font-size:1.3rem}main{max-width:1160px;margin:35px auto;padding:0 20px 45px}h1{font-size:clamp(2.5rem,6vw,4rem);letter-spacing:-.06em;margin:10px 0}h2{font-size:1.35rem;margin:12px 0}.eyebrow{font-weight:800;font-size:.84rem;letter-spacing:.1em;color:#735eb1}.intro{color:#62687f;font-size:1.1rem}p{line-height:1.5}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.card{background:white;border:1px solid #ded8eb;border-radius:23px;padding:25px;margin-bottom:0}.icon{display:grid;place-items:center;width:50px;height:50px;background:#eee8fc;border-radius:15px;font-size:1.6rem}.small{font-size:.9rem;color:#656b7b}label{display:block;font-size:.95rem;font-weight:800;margin:14px 0 6px}input,select,textarea{font:inherit;background:#faf9fe;border:1px solid #c8bedc;border-radius:11px;padding:12px;width:100%;display:block;margin-top:6px;color:inherit}input:focus,select:focus,textarea:focus{outline:3px solid #c6b5f0}button,.button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;background:#674bcc;color:white;font:800 1rem 'Trebuchet MS',sans-serif;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;margin-top:10px}button:hover,.button:hover{background:#5036af}button:disabled{opacity:.55;cursor:wait}.secondary{background:#e6e0f3;color:#514175}.stats{display:flex;gap:13px;flex-wrap:wrap;margin:25px 0}.stat{background:#e7def7;padding:14px 19px;border-radius:15px;font-weight:700}.stat b{font-size:1.5rem;margin-right:7px}.jobs{margin:20px 0}.job{padding:18px 0;border-top:1px solid #eee8f6}.job-title{font-weight:800}.job p{margin:.4rem 0}.job progress{width:100%;height:13px;accent-color:#7554da}.job .error{color:#a62b3b;white-space:pre-wrap}.job .button{margin-right:9px}#message{color:#804c22;white-space:pre-wrap}#message:empty{display:none}#login{max-width:480px}#names{display:grid;grid-template-columns:1fr;gap:2px}[hidden]{display:none!important}@media(max-width:650px){.grid{grid-template-columns:1fr}.card{padding:21px}header{padding:17px 16px}header a:first-child{font-size:1.05rem}header a:last-child{font-size:.87rem}.stats{gap:8px}.stat{padding:12px 14px;font-size:.92rem}main{padding:0 14px 35px;margin-top:25px}}
+:root{font:17px "Trebuchet MS",system-ui,sans-serif;color:#18315f}
+*{box-sizing:border-box}
+body{margin:0}
+[hidden]{display:none!important}
+a{color:#583bbd;text-decoration:none;font-weight:800}
+header{padding:18px max(20px,calc((100vw - 1120px)/2));display:flex;justify-content:space-between;align-items:center;gap:18px;background:#fff;border-bottom:1px solid #e4e4f2}
+header a:first-child{font-size:1.25rem;line-height:1.2}
+header a:last-child{padding:11px 16px;border-radius:13px;background:#eee9ff;font-size:.92rem;white-space:nowrap}
+main{width:min(1160px,100%);margin:32px auto 0;padding:0 20px 48px}
+.admin-hero{padding:26px 30px;margin-bottom:24px;border:2px solid #fff;border-radius:26px;background:#ffffffed;box-shadow:0 8px 24px #25346914}
+h1{font-size:clamp(2.15rem,5vw,3.25rem);line-height:1.1;letter-spacing:-.04em;margin:8px 0 12px}
+h2{font-size:1.3rem;line-height:1.25;margin:14px 0 10px}
+.eyebrow{font-weight:900;font-size:.75rem;letter-spacing:.12em;color:#6249bd;margin:0}
+.intro{color:#455674;font-size:1.05rem;margin:0;max-width:720px}
+p{line-height:1.55}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.card{min-width:0;background:#fff;border:2px solid #fff;border-radius:24px;padding:26px;box-shadow:0 8px 24px #25346918}
+.card>p{margin:10px 0 16px}
+.grid>.card{display:flex;flex-direction:column;align-items:flex-start}
+.grid>.card>form{width:100%;margin-top:auto}
+.grid>.card>button{margin-top:auto}
+.icon{display:grid;place-items:center;width:50px;height:50px;background:#eee8fc;border-radius:15px;font-size:1.6rem}
+.small{font-size:.86rem;color:#52617a}
+label{display:block;font-size:.93rem;font-weight:800;margin:16px 0 8px}
+input,select,textarea{font:inherit;background:#faf9ff;border:2px solid #d4caed;border-radius:12px;padding:12px;width:100%;min-width:0;display:block;margin-top:8px;color:#18315f}
+textarea{resize:vertical;min-height:115px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #9171e8;outline-offset:3px}
+button,.button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;background:#674bcc;color:#fff;font:800 .96rem "Trebuchet MS",sans-serif;border:0;border-radius:13px;padding:12px 18px;cursor:pointer;margin-top:12px;text-align:center;line-height:1.3;max-width:100%}
+button:hover,.button:hover{background:#5036af}
+button:disabled{opacity:.55;cursor:wait}
+.secondary{background:#fff;color:#513798;border:2px solid #ded6f3}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 22px}
+.stat{display:flex;align-items:center;gap:12px;background:#fff;padding:20px;border-radius:20px;font-weight:800;box-shadow:0 6px 18px #25346912}
+.stat b{font-size:1.9rem;color:#6243c5;line-height:1}
+.jobs{margin:24px 0 8px}
+.job{padding:20px 0;border-top:1px solid #e5def2;overflow-wrap:anywhere}
+.job-title{font-weight:900;text-transform:capitalize}
+.job p{margin:.5rem 0}
+.job progress{width:100%;height:13px;accent-color:#7554da}
+.job .error{color:#a62b3b;white-space:pre-wrap}
+.job .button{margin-right:9px}
+#message{padding:16px 20px;border:2px solid #fff;border-radius:16px;background:#fff8de;color:#614712;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 22px}
+#message:empty{display:none}
+#login{width:min(540px,100%);margin:0 auto;padding:30px}
+#login h2{margin-top:0;font-size:1.5rem}
+#loginForm button{width:100%;margin-top:20px}
+#pin{letter-spacing:.25em;font-size:1.2rem}
+#names{display:grid;grid-template-columns:1fr;gap:2px}
+@media(max-width:650px){
+ header{padding:14px 16px;gap:10px}
+ header a:first-child{font-size:1.02rem}
+ header a:last-child{font-size:.8rem;padding:10px 12px;white-space:normal;text-align:center}
+ main{padding:0 14px 35px;margin-top:20px}
+ .admin-hero{padding:22px;margin-bottom:20px}
+ .grid{grid-template-columns:1fr;gap:16px}
+ .card,#login{padding:22px;border-radius:21px}
+ .stats{gap:8px}
+ .stat{padding:14px 8px;flex-direction:column;gap:7px;font-size:.78rem;text-align:center}
+ .stat b{font-size:1.65rem}
+}
