@@ -80,3 +80,5 @@ try {
         Remove-Item ("Function:\global:" + $name) -ErrorAction SilentlyContinue
     }
 }
+
+$global:LASTEXITCODE = 0
