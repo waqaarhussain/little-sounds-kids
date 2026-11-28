@@ -114,7 +114,8 @@ def check_spoken_word(client, filename, expected_word):
     def transcribe():
         with filename.open("rb") as audio:
             return client.audio.transcriptions.create(
-                model=QA_MODEL, file=audio, language="en", response_format="json",
+                model=QA_MODEL, file=("word-audio.mp3", audio, "audio/mpeg"),
+                language="en", response_format="json",
             )
     result = request_with_retry("Word audio check", transcribe)
     heard = result.get("text", "") if isinstance(result, dict) else result.text

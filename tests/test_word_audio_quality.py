@@ -62,6 +62,7 @@ class WordAudioTests(unittest.TestCase):
             def stream_to_file(inner, destination): shutil.copyfile(inner.source, destination)
         def transcribe(**arguments):
             checks.append({name: value for name, value in arguments.items() if name != "file"})
+            checks[-1]["upload_name"] = arguments["file"][0]
             return types.SimpleNamespace(text=heard)
         speech = Speech()
         client = types.SimpleNamespace(audio=types.SimpleNamespace(
@@ -90,6 +91,7 @@ class WordAudioTests(unittest.TestCase):
         self.assertEqual(len(checks), 1, "A pop is rejected before spending a transcription call")
         self.assertEqual(calls[1]["voice"], audio.TTS_VOICE)
         self.assertNotIn("prompt", checks[0], "Do not bias recognition with the expected word")
+        self.assertEqual(checks[0]["upload_name"], "word-audio.mp3")
         details = json.loads((self.root / "published/ant.sha256").read_text().splitlines()[1])
         self.assertEqual(details["transcript"], "ant")
         self.assertEqual(details["version"], audio.WORD_QA_VERSION)
