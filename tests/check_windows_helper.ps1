@@ -19,18 +19,20 @@ function global:Read-Host {
 }
 function global:ssh {
     $global:LLCalls.Add(@{Command='ssh'; Arguments=@($args)}) | Out-Null
+    $global:LLTrustCalls.Add(@{Arguments=@($args)}) | Out-Null
     $global:LASTEXITCODE = 0
     if ($global:LLFailSsh) { $global:LASTEXITCODE = 7 }
 }
 function global:scp {
     $global:LLCalls.Add(@{Command='scp'; Arguments=@($args)}) | Out-Null
+    $global:LLTrustCalls.Add(@{Arguments=@($args)}) | Out-Null
     $global:LASTEXITCODE = 0
     if ($global:LLFailUpload) {
         $global:LASTEXITCODE = 9
         return
     }
-    if ($args[0] -like 'root@*') {
-        [IO.File]::WriteAllText($args[1], 'downloaded fixture')
+    if ($args[-2] -like 'root@*') {
+        [IO.File]::WriteAllText($args[-1], 'downloaded fixture')
     }
 }
 function Reset-Fixture([string[]]$Answers) {
@@ -43,14 +45,15 @@ function Reset-Fixture([string[]]$Answers) {
 function Assert-True($Condition, [string]$Message) {
     if (-not $Condition) { throw $Message }
 }
+$global:LLTrustCalls = New-Object System.Collections.ArrayList
 try {
     [IO.File]::WriteAllText($backup, 'original fixture')
     Reset-Fixture @('2','203.0.113.10','0')
     helper
     Assert-True ($global:LLCalls.Count -eq 2) 'Expected upload followed by installation'
     Assert-True ($global:LLCalls[0].Command -eq 'scp') 'Upload must happen before installation'
-    Assert-True ($global:LLCalls[0].Arguments[1] -eq 'root@203.0.113.10:/root/little-sounds-sticker-pack.tar.gz') 'Wrong remote backup destination'
-    Assert-True ($global:LLCalls[1].Arguments[2] -like '*bootstrap.sh*') 'Installer bootstrap was not invoked'
+    Assert-True ($global:LLCalls[0].Arguments[-1] -eq 'root@203.0.113.10:/root/little-sounds-sticker-pack.tar.gz') 'Wrong remote backup destination'
+    Assert-True ($global:LLCalls[1].Arguments[-1] -like '*bootstrap.sh*') 'Installer bootstrap was not invoked'
 
     Reset-Fixture @('2','203.0.113.10','0')
     $global:LLFailUpload = $true
@@ -72,7 +75,11 @@ try {
     Reset-Fixture @('2','example.com; id','0')
     helper
     Assert-True ($global:LLCalls.Count -eq 0) 'Invalid server address was not rejected'
-    Write-Host 'PowerShell helper transfer and failure checks passed.'
+    foreach ($call in $global:LLTrustCalls) {
+        Assert-True ($call.Arguments -contains 'StrictHostKeyChecking=no') 'Helper connection did not enable requested automatic host trust'
+        Assert-True ($call.Arguments -contains 'UserKnownHostsFile=NUL') 'Helper connection still uses the saved host-key file'
+    }
+    Write-Host 'PowerShell helper transfer, automatic host trust and failure checks passed.'
 } finally {
     Remove-Item -LiteralPath $env:LITTLE_LEARNERS_DOWNLOADS -Recurse -Force
     $env:LITTLE_LEARNERS_DOWNLOADS = $oldDownloads

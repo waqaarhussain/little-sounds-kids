@@ -1,5 +1,7 @@
 # Run in Windows PowerShell on your PC. Requires Windows OpenSSH (ssh and scp).
 function global:helper {
+    # Automatic host trust is scoped to these helper commands only.
+    $connectionOptions = @('-o', 'StrictHostKeyChecking=no', '-o', 'UserKnownHostsFile=NUL')
     function Get-LittleLearnersDownloads {
         if ($env:LITTLE_LEARNERS_DOWNLOADS) {
             $folder = $env:LITTLE_LEARNERS_DOWNLOADS
@@ -29,7 +31,7 @@ function global:helper {
     function Receive-LittleLearnersBackup([string]$Address, [string]$Destination) {
         $temporary = $Destination + '.' + [guid]::NewGuid().ToString('N') + '.download'
         try {
-            & scp ("root@" + $Address + ":/root/stickers/little-sounds-sticker-pack.tar.gz") $temporary
+            & scp @connectionOptions ("root@" + $Address + ":/root/stickers/little-sounds-sticker-pack.tar.gz") $temporary
             if ($LASTEXITCODE -ne 0) { throw 'Backup download failed. Your previous local backup was kept.' }
             if (-not (Test-Path -LiteralPath $temporary -PathType Leaf)) { throw 'The backup download did not create a file.' }
             if ((Get-Item -LiteralPath $temporary).Length -eq 0) { throw 'The downloaded backup was empty.' }
@@ -65,7 +67,7 @@ function global:helper {
                     $address = Read-LittleLearnersHost 'Old VPS IP or hostname'
                     Write-Host 'Let generation jobs finish before continuing. Enter the root SSH password when asked.'
                     $backupCommand = '/usr/bin/flock /var/lib/little-sounds-jobs/generation.lock /usr/bin/python3 /opt/little-sounds/sticker_pack.py create --output /root/stickers/little-sounds-sticker-pack.tar.gz'
-                    & ssh -t ("root@" + $address) $backupCommand
+                    & ssh @connectionOptions -t ("root@" + $address) $backupCommand
                     if ($LASTEXITCODE -ne 0) { throw 'Creating the backup failed. Download was not started.' }
                     Receive-LittleLearnersBackup $address (Get-LittleLearnersDownloads)
                 }
@@ -77,10 +79,10 @@ function global:helper {
                     if ((Get-Item -LiteralPath $backup).Length -eq 0) { throw 'The local backup is empty.' }
                     $address = Read-LittleLearnersHost 'NEW VPS IP or hostname'
                     Write-Host 'Uploading your local backup. Enter the NEW VPS root password when asked.'
-                    & scp $backup ("root@" + $address + ":/root/little-sounds-sticker-pack.tar.gz")
+                    & scp @connectionOptions $backup ("root@" + $address + ":/root/little-sounds-sticker-pack.tar.gz")
                     if ($LASTEXITCODE -ne 0) { throw 'Backup upload failed. Installation was not started.' }
                     $installCommand = 'curl -fL --retry 3 https://raw.githubusercontent.com/waqaarhussain/little-sounds-kids/main/bootstrap.sh -o /root/little-learners-bootstrap.sh && bash /root/little-learners-bootstrap.sh'
-                    & ssh -t ("root@" + $address) $installCommand
+                    & ssh @connectionOptions -t ("root@" + $address) $installCommand
                     if ($LASTEXITCODE -ne 0) { throw 'Installation did not complete. Keep the old VPS and review the output above.' }
                     Write-Host ("Installation finished. Open http://" + $address + "/ and check books and both albums.") -ForegroundColor Green
                     Write-Host 'Add your API key again. Keep the old VPS until the restored content is checked.'

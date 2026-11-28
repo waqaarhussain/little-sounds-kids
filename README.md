@@ -49,7 +49,7 @@ The menu offers:
 3. Download an existing backup from the old VPS.
 0. Exit.
 
-Enter each VPS IP when asked. SSH/scp request the root passwords directly; the helper does not save passwords. Normal SSH host-key verification remains enabled. A previous local backup is kept beside the replacement. A failed backup or upload stops the dependent step.
+Enter each VPS IP when asked. SSH/scp request the root passwords directly; the helper does not save passwords. At the owner's request, the helper automatically trusts host keys and ignores saved host-key records for its own SSH/scp commands. This skips server identity verification in the helper, including after a rebuild. Other SSH commands and your existing known_hosts file are unchanged. A previous local backup is kept beside the replacement. A failed backup or upload stops the dependent step.
 
 After loading the helper, run `helper` again in the same PowerShell window to reopen it. A VPS SSH shell, including an SSH tab inside mRemoteNG, cannot read your PC's Downloads. The PC-side helper performs the upload before the remote curl installer runs. Nothing needs to be uploaded to a public GitHub release.
 
