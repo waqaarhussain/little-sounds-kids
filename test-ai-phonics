@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [ "$(id -u)" -ne 0 ]; then echo "Run this on your VPS as root."; exit 1; fi
+python="/opt/little-sounds-ai-venv/bin/python"
+if [ ! -x "$python" ]; then echo "Install Little Learners first."; exit 1; fi
+if [ ! -s /root/.config/little-sounds/openai.env ]; then echo "Save your OpenAI API key first."; exit 1; fi
+set -a
+. /root/.config/little-sounds/openai.env
+set +a
+work="$(mktemp -d /tmp/little-learners-voice-preview.XXXXXX)"
+trap 'rm -rf "$work"' EXIT
+curl -fsSL --retry 3 https://raw.githubusercontent.com/waqaarhussain/little-sounds-kids/main/preview_ai_phonics.py -o "$work/preview_ai_phonics.py"
+if ! "$python" -c 'import websockets.sync.client' >/dev/null 2>&1; then
+  "$python" -m pip install --disable-pip-version-check 'websockets>=14,<17'
+fi
+echo "This creates four separate reference-guided audio samples using your OpenAI API balance."
+/usr/bin/flock /var/lib/little-sounds-jobs/generation.lock "$python" "$work/preview_ai_phonics.py"
