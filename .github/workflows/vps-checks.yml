@@ -32,3 +32,10 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq nginx
           sudo "$(command -v python)" tests/check_vps_install.py
+  powershell-helper:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Check Windows PowerShell migration helper
+        shell: powershell
+        run: .\tests\check_windows_helper.ps1

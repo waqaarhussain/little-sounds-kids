@@ -35,6 +35,24 @@ These content archives are not full machine backups. Save your VPS snapshot and 
 
 The existing CLI `backup` retains its release-publishing workflow. `backup no-books` excludes books.
 
+## Windows migration helper
+
+Run the helper in PowerShell **on your PC**, outside an SSH session. It uses Windows OpenSSH to move the backup between your Downloads folder and the selected VPS.
+
+```powershell
+Invoke-Expression (Invoke-RestMethod 'https://raw.githubusercontent.com/waqaarhussain/little-sounds-kids/main/helper.ps1')
+```
+
+The menu offers:
+1. Create a fresh backup on the old VPS and save it in your PC's Downloads.
+2. Upload the backup from Downloads to the new VPS and run the installer there.
+3. Download an existing backup from the old VPS.
+0. Exit.
+
+Enter each VPS IP when asked. SSH/scp request the root passwords directly; the helper does not save passwords. Normal SSH host-key verification remains enabled. A previous local backup is kept beside the replacement. A failed backup or upload stops the dependent step.
+
+After loading the helper, run `helper` again in the same PowerShell window to reopen it. A VPS SSH shell, including an SSH tab inside mRemoteNG, cannot read your PC's Downloads. The PC-side helper performs the upload before the remote curl installer runs. Nothing needs to be uploaded to a public GitHub release.
+
 ## Move to a new VPS using your downloaded backup
 
 On your Windows PC, upload the file from Downloads to the **new** VPS. Replace NEW_VPS_IP with its IP:
