@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import argparse
 import hashlib
 import json
 import os
@@ -35,7 +36,7 @@ SOUND_INSTRUCTIONS = (
     "Use the phonetic sound and example word in the request to identify the phoneme. "
     "Avoid adding an 'uh' sound. Keep stop consonants short and fricatives clear."
 )
-SOUND_CACHE_VERSION = "pure-sounds-uk-v1"
+SOUND_CACHE_VERSION = "pure-sounds-uk-v2"
 
 
 def slug(word):
@@ -76,6 +77,7 @@ def create_clip(
     max_duration,
     number,
     total,
+    reject_long_audio=False,
 ):
     destination.parent.mkdir(parents=True, exist_ok=True)
     filename = destination.stem
@@ -103,12 +105,19 @@ def create_clip(
 
     try:
         request_with_retry(label, create_audio)
+        if reject_long_audio:
+            validate_sound_duration(raw)
+        arguments = [
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(raw),
+            "-af", audio_filter,
+        ]
+        if max_duration is not None:
+            arguments += ["-t", str(max_duration)]
+        arguments += [
+            "-ar", "44100", "-codec:a", "libmp3lame", "-b:a", "128k", str(normalised),
+        ]
         subprocess.run(
-            [
-                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(raw),
-                "-af", audio_filter, "-t", str(max_duration), "-ar", "44100",
-                "-codec:a", "libmp3lame", "-b:a", "128k", str(normalised),
-            ],
+            arguments,
             check=True,
             capture_output=True,
             text=True,
@@ -158,20 +167,41 @@ def load_words():
 
 
 
+def validate_sound_duration(filename):
+    result = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "default=noprint_wrappers=1:nokey=1", str(filename)],
+        capture_output=True, text=True, check=True,
+    )
+    duration = float(result.stdout.strip())
+    if not 0 < duration <= 3.0:
+        raise ValueError(
+            "The generated phoneme was empty or longer than three seconds. "
+            "It was rejected, not cut short. Try this sound again."
+        )
+    return duration
+
+
 def create_sound(client, sound, number, total):
-    text = (
-        f"The isolated British English phoneme /{sound['ipa']}/, "
-        f"represented by {sound['letters']} in {sound['word']}."
+    # Speech input is exactly what is spoken. All context belongs in instructions.
+    instructions = (
+        f"{SOUND_INSTRUCTIONS} The input is the IPA symbol {sound['ipa']!r}. "
+        f"The target is the sound of {sound['letters']!r} in the British English "
+        f"word {sound['word']!r}. Treat the input as a phonetic symbol, not a letter name. "
+        "Produce that sound once on its own. Do not pronounce the spelling, "
+        "read the example word, or read any of these directions aloud. "
+        "For a stop consonant make a single short release without a following vowel."
     )
     return create_clip(
         client,
         label=f"phonics sound: {sound['letters']} as in {sound['word']}",
-        input_text=text,
-        instructions=SOUND_INSTRUCTIONS,
+        input_text=sound["ipa"],
+        instructions=instructions,
         cache_version=SOUND_CACHE_VERSION,
         destination=SOUND_AUDIO_ROOT / f"{sound['id']}.mp3",
         audio_filter="loudnorm=I=-18:TP=-2:LRA=7",
-        max_duration=2.5,
+        max_duration=None,
+        reject_long_audio=True,
         number=number,
         total=total,
     )
@@ -196,16 +226,23 @@ def load_sounds():
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Prepare cached UK phonics and object words.")
+    parser.add_argument("--sound", help="Generate only a selected spelling, for example b or sh.")
+    args = parser.parse_args()
     key = os.environ.get("OPENAI_API_KEY", "")
     if not key:
         raise RuntimeError("OPENAI_API_KEY is missing.")
-    if not WORD_BANK.is_file():
+    if not args.sound and not WORD_BANK.is_file():
         raise RuntimeError("The phonics word bank is missing.")
 
     WORD_AUDIO_ROOT.mkdir(parents=True, exist_ok=True)
     WORD_AUDIO_ROOT.chmod(0o755)
-    words = load_words()
+    words = [] if args.sound else load_words()
     sounds = load_sounds()
+    if args.sound:
+        sounds = [sound for sound in sounds if sound["letters"] == args.sound.lower()]
+        if not sounds:
+            raise ValueError("That spelling is not in the phonics sound bank.")
     client = OpenAI(api_key=key, timeout=180.0, max_retries=0)
     request_with_retry("API key check", lambda: client.models.list())
 

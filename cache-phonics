@@ -10,8 +10,9 @@ case "${1:-start}" in
   status) systemctl status "$service_name" --no-pager || true; exit 0 ;;
   watch) journalctl -u "$service_name" -f; exit 0 ;;
   log|logs) journalctl -u "$service_name" -n 100 --no-pager; exit 0 ;;
+  test) [[ "${2:-}" =~ ^[A-Za-z]{1,3}$ ]] || { echo "Use: cache-phonics test b"; exit 1; } ;;
   start|"") ;;
-  *) echo "Use: cache-words, cache-words status, cache-words watch, or cache-words logs"; exit 1 ;;
+  *) echo "Use: cache-phonics, cache-phonics test b, cache-phonics status, cache-phonics watch, or cache-phonics logs"; exit 1 ;;
 esac
 
 if systemctl is-active --quiet "$service_name" 2>/dev/null; then
@@ -33,6 +34,16 @@ if [ ! -s "$key_file" ]; then
   echo "API key saved securely on this VPS. It is never included in backup."
 else
   echo "Using the saved OpenAI API key."
+fi
+
+if [ "${1:-}" = "test" ]; then
+  set -a
+  . "$key_file"
+  set +a
+  /usr/bin/flock /var/lib/little-sounds-jobs/generation.lock \
+    /opt/little-sounds-ai-venv/bin/python /opt/little-sounds/cache_phonics_audio.py --sound "$2"
+  echo "Play the selected card at /sounds/ before preparing the remaining sounds."
+  exit 0
 fi
 
 systemctl reset-failed "$service_name" 2>/dev/null || true
