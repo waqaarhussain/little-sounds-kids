@@ -35,7 +35,8 @@ class RecordedPhonicsTests(unittest.TestCase):
         html = (ROOT / "site/sounds/index.html").read_text()
         self.assertNotIn("speechSynthesis", html)
         self.assertNotIn("SpeechSynthesisUtterance", html)
-        self.assertIn("/phonics-audio/words/", html)
+        self.assertIn("/phonics-audio/blends/", html)
+        self.assertNotIn("/phonics-audio/words/", html)
         self.assertIn("recorded-uk-v1", html)
         generator = (ROOT / "cache_phonics_audio.py").read_text()
         self.assertIn('TTS_VOICE = os.environ.get("LITTLE_SOUNDS_TTS_VOICE", "marin")', generator)
@@ -68,3 +69,25 @@ class RecordedPhonicsTests(unittest.TestCase):
                 self.assertLess(periodicity, .5, "The f clip contains a voiced vowel-like section")
                 measured += 1
             self.assertGreater(measured, 2)
+
+
+class RecordedBlendTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "ffmpeg needed")
+    def test_every_blend_is_rendered_from_its_recorded_phonemes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            sounds = root / "sounds"
+            install_phonics.install_all(destination=sounds)
+            for word in install_phonics.BLENDS:
+                filename = root / "blends" / (word + ".mp3")
+                self.assertGreater(filename.stat().st_size, 1024)
+                decoded = subprocess.run(
+                    ["ffmpeg", "-v", "error", "-xerror", "-i", str(filename), "-f", "null", "-"],
+                    capture_output=True,
+                )
+                self.assertEqual(decoded.returncode, 0, word)
+            with tarfile.open(install_phonics.ARCHIVE, "r:gz") as archive:
+                entries = install_phonics.read_manifest(archive)
+            self.assertEqual(install_phonics.build_blends(entries, sounds), 0)
+            self.assertEqual(install_phonics.BLENDS["coin"], ("c", "oi", "n"))
+            self.assertEqual(install_phonics.BLENDS["fish"], ("f", "i", "sh"))

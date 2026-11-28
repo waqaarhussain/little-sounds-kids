@@ -94,6 +94,8 @@ printf '%s\n' "$main_sha" > "$live_app/source-commit"
 chmod -R a+rX "$live_site"
 install -d -m 0750 -o root -g www-data /var/lib/little-sounds-jobs
 /usr/bin/flock /var/lib/little-sounds-jobs/generation.lock python3 "$stage/install_phonics.py" --archive "$stage/references/uk-phonics-recorded.tar.gz"
+rm -rf "$live_site/phonics-audio/voice-preview"
+rm -f /root/test-ai-phonics
 bash "$stage/setup-admin"
 systemctl daemon-reload
 systemctl restart little-sounds.service

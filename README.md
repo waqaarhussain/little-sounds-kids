@@ -8,21 +8,15 @@ A mobile-friendly family learning website hosted on your own Ubuntu VPS.
 - Generated storybooks with read-aloud narration and separate children's sticker albums.
 - Independent random activity plans for each device. Progress and rewards remain attached to the chosen child.
 
-## Experimental AI phonics voice comparison
+## Recorded blending voice
 
-The live activities use recorded UK phonemes because text-to-speech was unreliable for isolated sounds. To test the Marin AI voice using those recordings as pronunciation references, run this on the VPS as root:
+The sounds page uses the recorded UK phonics voice for both individual sounds and the Hear the blend button. Blends are assembled locally from the same phoneme clips in the correct order, with no intentional gaps between parts. This demonstrates blending and may sound less natural than a person speaking the complete word. All fifteen blends are installed by update-live and fresh setup without API calls.
 
-```bash
-curl -fL --retry 3 https://raw.githubusercontent.com/waqaarhussain/little-sounds-kids/main/test-ai-phonics -o /root/test-ai-phonics && bash /root/test-ai-phonics
-```
-
-This uses the saved OpenAI key and API balance to try f, sh, m and b with audio-to-audio generation in Marin. It installs the WebSocket dependency in the existing AI virtual environment if needed. It does not change any live phonics or word audio.
-
-Open `/phonics-audio/voice-preview/` to compare the recorded pronunciation, AI candidate and existing whole-word voice. Check pure UK phonemes, absence of letter names/added vowels, and voice consistency. Technical checks reject empty, incomplete and overlong output. A successful API response is not evidence that a phoneme is correct. No automatic promotion to live audio is implemented.
+The failed experimental AI phonics comparison has been removed. Picture-word activities and storybooks retain their existing AI narration.
 
 ## Word audio quality
 
-Picture words and blending words use complete, untrimmed audio. Each new clip is decoded and checked for duration, silence, isolated pops and excessive digital clipping. A transcription check verifies the spoken word before publication. The expected word is not supplied to the transcriber as a hint. Invalid output is retried at most twice and never replaces a saved clip. These checks catch common defects; they do not guarantee accent or pronunciation quality.
+Picture-word activities use complete, untrimmed audio. Each new clip is decoded and checked for duration, silence, isolated pops and excessive digital clipping. A transcription check verifies the spoken word before publication. The expected word is not supplied to the transcriber as a hint. Invalid output is retried at most twice and never replaces a saved clip. These checks catch common defects; they do not guarantee accent or pronunciation quality.
 
 Run `cache-phonics` or use Parent Admin to audit the old word cache. Valid older clips are checked and reused; failed ones are regenerated. Successful check metadata and content checksums are saved with the cache, so unchanged validated clips are reused without another API check. Whole-word checks use the OpenAI API as well as generation. Recorded letter phonemes and book narration are separate.
 
