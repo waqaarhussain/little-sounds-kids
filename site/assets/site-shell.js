@@ -53,12 +53,11 @@
     document.body.insertAdjacentHTML("beforeend", `
       <a class="site-brand" href="${sitePath("/")}" aria-label="Little Learners home"><span class="site-brand-mark">📚</span><span>Little Learners</span></a>
       <nav class="site-tools" aria-label="Site controls">
-        <a class="site-tool-button site-tool-icon" href="/admin/" aria-label="Parent Admin">⚙️</a>
-        <a class="site-tool-button site-tool-icon" href="${sitePath("/")}" aria-label="Little Learners home">🏠</a>
         ${phonicsTools}
         <button class="site-tool-button site-tool-icon" id="siteGiveSticker" type="button" aria-label="Give a good behaviour sticker">🎁</button>
         <a class="site-tool-button site-tool-icon" href="${sitePath("/stickers/")}" aria-label="Open earned sticker album">🌟</a>
         <button class="site-tool-button site-profile-initials" id="siteProfileButton" type="button" aria-label="Switch profile"><span id="siteProfileName">?</span></button>
+        <a class="site-tool-button site-tool-icon" href="/admin/" aria-label="Parent Admin">⚙️</a>
       </nav>
       <a class="site-books-link" href="${sitePath("/books/")}" aria-label="Open the Little Learners book shelf">📖</a>
       <div class="site-modal" id="profileModal" hidden>
