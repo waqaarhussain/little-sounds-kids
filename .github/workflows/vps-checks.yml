@@ -38,6 +38,20 @@ jobs:
       - name: Check installation on the disposable runner
         run: |
           sudo "$(command -v python)" tests/check_vps_install.py
+  theme-rendering:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install browser test tools
+        run: |
+          python -m pip install playwright pillow
+          python -m playwright install --with-deps chromium webkit
+      - name: Compare theme across page lengths and scrolling
+        run: python tests/check_theme_rendering.py
   powershell-helper:
     runs-on: windows-latest
     steps:

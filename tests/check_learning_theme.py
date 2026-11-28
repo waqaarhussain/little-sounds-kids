@@ -9,7 +9,8 @@ for page in pages:
     assert 'href="/assets/learning-theme.css"' in content, str(page)
 theme = (root / "site/assets/learning-theme.css").read_text()
 assert "radial-gradient" not in theme
-assert "background-attachment: scroll" in theme
+assert "html::before" in theme and "position: fixed" in theme
+assert "background: transparent !important" in theme
 assert "body::before" in theme and "content: none" in theme
 home = (root / "site/index.html").read_text()
 assert "number-hunt/" not in home

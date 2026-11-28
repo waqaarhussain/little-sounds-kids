@@ -1,4 +1,4 @@
-/* Shared colour-only page theme for Little Learners. */
+/* One viewport-sized colour layer, independent of page or album length. */
 :root {
   color-scheme: light;
   --learning-ink: #18315f;
@@ -9,12 +9,18 @@ html {
   min-height: 100%;
   background: #7358eb !important;
 }
+html::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--learning-background);
+}
 body {
   min-height: 100vh;
   min-height: 100svh;
-  background: var(--learning-background) !important;
-  background-attachment: scroll !important;
-  background-repeat: no-repeat !important;
+  background: transparent !important;
   font-family: "Trebuchet MS", ui-rounded, system-ui, sans-serif !important;
 }
 body::before,
