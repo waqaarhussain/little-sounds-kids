@@ -32,9 +32,13 @@ try:
                 for path in ("", "stickers/", "allstickers/", "admin/", "sounds/"):
                     page.goto(f"http://127.0.0.1:{server.server_port}/{path}")
                     page.evaluate("document.fonts.ready")
+                    # Hide content paint while preserving its geometry, so card shadows
+                    # and sticky controls do not contaminate background samples.
+                    page.add_style_tag(content="body > * { visibility: hidden !important; }")
                     # Keep the same short layout, then emulate an album with hundreds of entries.
                     page.evaluate("document.body.style.setProperty('min-height','940px','important')")
                     original = edge_pixels(page)
+                    assert len(set(original)) > 1, (engine.name, width, path, "gradient not visible")
                     if reference is None:
                         reference = original
                     assert original == reference, (engine.name, width, path, "page colours differ", original, reference)
@@ -45,7 +49,8 @@ try:
                     }""")
                     assert edge_pixels(page) == reference, (engine.name, width, path, "long page changes colours")
                     page.evaluate("window.scrollTo(0, 2000)")
-                    assert edge_pixels(page) == reference, (engine.name, width, path, "scroll changes colours")
+                    scrolled = edge_pixels(page)
+                    assert scrolled == reference, (engine.name, width, path, "scroll changes colours", scrolled, reference)
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (engine.name, width, path, "overflow")
                 page.close()
             browser.close()
