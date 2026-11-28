@@ -3,11 +3,11 @@
   color-scheme: light;
   --learning-ink: #18315f;
   --learning-accent: #674fca;
-  --learning-background: linear-gradient(135deg, #dcd8ff 0%, #c7edfa 52%, #dcf4dc 100%);
+  --learning-background: linear-gradient(135deg, #7358eb 0%, #43c8e7 52%, #fff0a5 100%);
 }
 html {
   min-height: 100%;
-  background: #dcd8ff !important;
+  background: #7358eb !important;
 }
 body {
   min-height: 100vh;
