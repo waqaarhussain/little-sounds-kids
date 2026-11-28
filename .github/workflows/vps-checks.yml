@@ -16,6 +16,10 @@ jobs:
           python-version: '3.12'
       - name: Install web dependencies
         run: python -m pip install -r server/requirements.txt
+      - name: Install audio and web test tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg nginx
       - name: Compile Python sources
         run: python -m compileall -q server install_phonics.py generate_book.py generate_stickers.py narrate_books.py cache_phonics_audio.py sticker_pack.py tests
       - name: Check shell scripts
@@ -31,8 +35,6 @@ jobs:
         run: python -m unittest discover -s tests -p test_*.py -v
       - name: Check installation on the disposable runner
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq nginx
           sudo "$(command -v python)" tests/check_vps_install.py
   powershell-helper:
     runs-on: windows-latest
