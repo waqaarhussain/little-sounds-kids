@@ -20,6 +20,13 @@ if systemctl is-active --quiet "$service_name" 2>/dev/null; then
   exit 0
 fi
 
+if [ "${1:-}" = "test" ]; then
+  /usr/bin/flock /var/lib/little-sounds-jobs/generation.lock \
+    /opt/little-sounds-ai-venv/bin/python /opt/little-sounds/cache_phonics_audio.py --sound "$2"
+  echo "The selected recorded UK sound is installed. No API generation was needed."
+  exit 0
+fi
+
 if [ ! -s "$key_file" ]; then
   while true; do
     read -r -s -p "Paste your OpenAI API key (you will only be asked once): " openai_key; echo
@@ -36,15 +43,6 @@ else
   echo "Using the saved OpenAI API key."
 fi
 
-if [ "${1:-}" = "test" ]; then
-  set -a
-  . "$key_file"
-  set +a
-  /usr/bin/flock /var/lib/little-sounds-jobs/generation.lock \
-    /opt/little-sounds-ai-venv/bin/python /opt/little-sounds/cache_phonics_audio.py --sound "$2"
-  echo "Play the selected card at /sounds/ before preparing the remaining sounds."
-  exit 0
-fi
 
 systemctl reset-failed "$service_name" 2>/dev/null || true
 systemctl start --no-block "$service_name"

@@ -15,7 +15,9 @@ Tasks run in a background service on the VPS. You can close the page and return 
 
 The worker reuses the API key already saved on the VPS. A replacement key can be saved from Parent Admin. Use HTTPS for access over the internet. Generating content uses your OpenAI API account and its normal usage charges. Learning from cached audio and existing books does not call OpenAI.
 
-New phonics audio must be prepared once from Parent Admin or with `cache-phonics`. Listen to the generated sounds before using them with children and follow your school's phonics programme.
+Recorded UK phonics clips are installed automatically by `update-live` and fresh installations. `cache-phonics` installs those recordings and prepares missing whole-word audio in the existing female British English Marin voice. The sound cards never use AI to pronounce phoneme symbols. Whole-word playback never falls back to a device voice.
+
+The recorded sound bank includes attribution and the upstream MIT licence in `references/uk-phonics-recorded.tar.gz` and `/phonics-audio/sounds/CREDITS.txt`. Main recordings are from Debbie Dann's buzzphonics project. The separately identified voiced th comes from learn-letters' public-use UK female phoneme set. Recordings are trimmed and level-matched. Equivalent spellings share their phoneme recording; both th and oo variants remain distinct.
 
 ## Update an existing VPS
 Run as root:

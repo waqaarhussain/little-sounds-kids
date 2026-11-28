@@ -54,5 +54,12 @@ const drain = async () => { for (let index=0; index<6; index++) await Promise.re
   vm.runInContext("stopPlayback()", context);
   await replacement;
   assert.equal(clips.at(-1).paused, true);
+  const wordStart = clips.length;
+  const wordPlayback = vm.runInContext("speakWord('cat')", context);
+  assert.equal(clips.length, wordStart + 1);
+  assert.ok(clips.at(-1).path.startsWith("/phonics-audio/words/cat.mp3"));
+  clips.at(-1).onended();
+  await wordPlayback;
+  assert.equal(clips.length, wordStart + 1, "Whole word plays once using cached female audio");
   console.log("Two phonics plays, end-relative 2000ms pause and cancellation checks passed.");
 })().catch(error => { console.error(error); process.exitCode = 1; });

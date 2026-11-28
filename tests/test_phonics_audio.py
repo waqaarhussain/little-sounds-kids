@@ -1,80 +1,70 @@
-"""Check phonics request contents and real ffmpeg processing without API calls."""
-import importlib.util
+"""Validate the bundled recordings and female whole-word playback."""
+import array
+import hashlib
 import json
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
-import types
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-fake_openai = types.ModuleType("openai")
-for name in ("APIConnectionError", "APIStatusError", "APITimeoutError", "RateLimitError"):
-    setattr(fake_openai, name, type(name, (Exception,), {}))
-fake_openai.OpenAI = object
-spec = importlib.util.spec_from_file_location("phonics_generator_under_test", ROOT / "cache_phonics_audio.py")
-generator = importlib.util.module_from_spec(spec)
-with patch.dict(sys.modules, {"openai": fake_openai}):
-    spec.loader.exec_module(generator)
+sys.path.insert(0, str(ROOT))
+import install_phonics
 
 
-class PhonicsAudioTests(unittest.TestCase):
-    def test_only_phoneme_is_spoken_and_context_is_in_instructions(self):
+class RecordedPhonicsTests(unittest.TestCase):
+    def test_all_cards_install_and_replace_old_generated_clips(self):
         sounds = json.loads((ROOT / "site/sounds/sounds.json").read_text())
-        with patch.object(generator, "create_clip", return_value=False) as create:
+        with tempfile.TemporaryDirectory() as temporary:
+            destination = Path(temporary)
+            (destination / "5.mp3").write_bytes(b"old generated eff")
+            self.assertEqual(install_phonics.install_all(destination=destination), 52)
+            self.assertEqual(install_phonics.install_all(destination=destination), 0)
             for sound in sounds:
-                generator.create_sound(object(), sound, 1, len(sounds))
-                arguments = create.call_args.kwargs
-                self.assertEqual(arguments["input_text"], sound["ipa"])
-                self.assertNotIn("The isolated British", arguments["input_text"])
-                self.assertIn(sound["word"], arguments["instructions"])
-                self.assertIsNone(arguments["max_duration"])
-                self.assertTrue(arguments["reject_long_audio"])
-                self.assertEqual(arguments["cache_version"], "pure-sounds-uk-v2")
+                self.assertFalse(install_phonics.install_sound(sound, destination))
+                self.assertTrue((destination / (str(sound["id"]) + ".mp3")).is_file())
+            self.assertEqual((destination / "2.mp3").read_bytes(), (destination / "30.mp3").read_bytes())
+            self.assertNotEqual((destination / "28.mp3").read_bytes(), (destination / "29.mp3").read_bytes())
+            self.assertNotEqual((destination / "38.mp3").read_bytes(), (destination / "39.mp3").read_bytes())
+            self.assertIn("Debbie Dann", (destination / "CREDITS.txt").read_text())
 
-    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "ffmpeg tools needed")
-    def test_long_utterance_is_rejected_without_overwriting_saved_clip(self):
+    def test_word_button_uses_cached_audio_not_device_speech(self):
+        html = (ROOT / "site/sounds/index.html").read_text()
+        self.assertNotIn("speechSynthesis", html)
+        self.assertNotIn("SpeechSynthesisUtterance", html)
+        self.assertIn("/phonics-audio/words/", html)
+        self.assertIn("recorded-uk-v1", html)
+        generator = (ROOT / "cache_phonics_audio.py").read_text()
+        self.assertIn('TTS_VOICE = os.environ.get("LITTLE_SOUNDS_TTS_VOICE", "marin")', generator)
+        self.assertIn("feminine-sounding British English", generator)
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg needed")
+    def test_recorded_f_is_fricative_without_the_voiced_vowel_in_eff(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            source = root / "source.mp3"
-            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=4", str(source)], check=True)
-            destination = root / "1.mp3"
-            destination.write_bytes(b"existing clip")
-            client, response = self.client(source)
-            with patch.object(generator, "SOUND_AUDIO_ROOT", root):
-                with self.assertRaisesRegex(ValueError, "rejected, not cut short"):
-                    generator.create_sound(client, {"id": 1, "ipa": "b", "letters": "b", "word": "bat"}, 1, 1)
-            self.assertEqual(destination.read_bytes(), b"existing clip")
-            self.assertEqual(response.request["input"], "b")
-            self.assertFalse((root / ".1.raw.mp3").exists())
-
-    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "ffmpeg tools needed")
-    def test_short_audio_is_published_then_reused_from_cache(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            source = root / "source.mp3"
-            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=0.6", str(source)], check=True)
-            client, response = self.client(source)
-            sound = {"id": 1, "ipa": "b", "letters": "b", "word": "bat"}
-            with patch.object(generator, "SOUND_AUDIO_ROOT", root):
-                self.assertTrue(generator.create_sound(client, sound, 1, 1))
-                self.assertGreater((root / "1.mp3").stat().st_size, 1024)
-                self.assertLess(generator.validate_sound_duration(root / "1.mp3"), 1)
-                self.assertFalse(generator.create_sound(client, sound, 1, 1))
-            self.assertEqual(response.calls, 1)
-
-    def client(self, source):
-        class Response:
-            calls = 0
-            def create(self, **arguments):
-                self.request = arguments
-                self.calls += 1
-                return self
-            def __enter__(self): return self
-            def __exit__(self, *arguments): return False
-            def stream_to_file(self, destination): shutil.copyfile(source, destination)
-        response = Response()
-        return types.SimpleNamespace(audio=types.SimpleNamespace(speech=types.SimpleNamespace(with_streaming_response=response))), response
+            filename = Path(temporary) / "f.mp3"
+            with tarfile.open(install_phonics.ARCHIVE, "r:gz") as archive:
+                filename.write_bytes(archive.extractfile("5.mp3").read())
+            pcm = subprocess.check_output([
+                "ffmpeg", "-v", "error", "-i", str(filename),
+                "-ac", "1", "-ar", "16000", "-f", "s16le", "-",
+            ])
+            samples = array.array("h", pcm)
+            measured = 0
+            for start in range(0, len(samples) - 800, 400):
+                frame = [value / 32768 for value in samples[start:start+800]]
+                mean = sum(frame) / len(frame)
+                frame = [value - mean for value in frame]
+                energy = sum(value * value for value in frame)
+                if energy < 0.001:
+                    continue
+                # A spoken vowel in "eff" produces a strong periodic segment.
+                periodicity = max(
+                    sum(frame[index] * frame[index+lag] for index in range(800-lag)) / energy
+                    for lag in range(45, 180)
+                )
+                self.assertLess(periodicity, .5, "The f clip contains a voiced vowel-like section")
+                measured += 1
+            self.assertGreater(measured, 2)

@@ -66,6 +66,8 @@ install -m 0755 "$installer_dir/generate_stickers.py" /opt/little-sounds/generat
 install -m 0755 "$installer_dir/generate_book.py" /opt/little-sounds/generate_book.py
 install -m 0755 "$installer_dir/narrate_books.py" /opt/little-sounds/narrate_books.py
 install -m 0755 "$installer_dir/cache_phonics_audio.py" /opt/little-sounds/cache_phonics_audio.py
+install -m 0755 "$installer_dir/install_phonics.py" /opt/little-sounds/install_phonics.py
+install -m 0644 "$installer_dir/references/uk-phonics-recorded.tar.gz" /opt/little-sounds/references/uk-phonics-recorded.tar.gz
 rm -f /usr/local/bin/generate /usr/local/bin/backup-stickers
 install -m 0755 "$installer_dir/generate-stickers" /usr/local/bin/generate-stickers
 install -m 0755 "$installer_dir/generate-book" /usr/local/bin/generate-book
@@ -312,6 +314,8 @@ else
   fi
   echo "No reusable backup is published yet. Run generate-stickers after installation."
 fi
+
+/usr/bin/flock /var/lib/little-sounds-jobs/generation.lock python3 /opt/little-sounds/install_phonics.py
 
 source_commit="${LITTLE_SOUNDS_SOURCE_COMMIT:-}"
 if ! [[ "$source_commit" =~ ^[0-9a-f]{40}$ ]]; then

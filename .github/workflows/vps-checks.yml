@@ -17,7 +17,7 @@ jobs:
       - name: Install web dependencies
         run: python -m pip install -r server/requirements.txt
       - name: Compile Python sources
-        run: python -m compileall -q server generate_book.py generate_stickers.py narrate_books.py cache_phonics_audio.py sticker_pack.py tests
+        run: python -m compileall -q server install_phonics.py generate_book.py generate_stickers.py narrate_books.py cache_phonics_audio.py sticker_pack.py tests
       - name: Check shell scripts
         run: |
           for script in install.sh bootstrap.sh update-live rollback-live setup-admin generate-book generate-stickers narrate-books backup cache-phonics; do
