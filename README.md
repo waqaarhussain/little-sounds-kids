@@ -8,9 +8,9 @@ A mobile-friendly family learning website hosted on your own Ubuntu VPS.
 - Generated storybooks with read-aloud narration and separate children's sticker albums.
 - Independent random activity plans for each device. Progress and rewards remain attached to the chosen child.
 
-## Recorded blending voice
+## Phonics and whole-word voices
 
-The sounds page uses the recorded UK phonics voice for both individual sounds and the Hear the blend button. Blends are assembled locally from the same phoneme clips in the correct order, with no intentional gaps between parts. This demonstrates blending and may sound less natural than a person speaking the complete word. All fifteen blends are installed by update-live and fresh setup without API calls.
+The sounds page uses recorded UK phonics for individual letters and letter teams, including the sound buttons in Blend a word. Each sound plays twice with a two-second pause. Hear the word plays the cached AI-generated female British English recording of the complete word once, so dog is spoken naturally rather than as separate sounds. Existing whole-word audio is reused. If a word is missing, run Prepare sounds & words in Parent Admin.
 
 The failed experimental AI phonics comparison has been removed. Picture-word activities and storybooks retain their existing AI narration.
 

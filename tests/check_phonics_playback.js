@@ -54,12 +54,15 @@ const drain = async () => { for (let index=0; index<6; index++) await Promise.re
   vm.runInContext("stopPlayback()", context);
   await replacement;
   assert.equal(clips.at(-1).paused, true);
+  assert.ok(html.includes('id="whole">Hear the word</button>'));
+  assert.ok(html.includes("/phonics-audio/sounds/"));
+  assert.ok(!html.includes("/phonics-audio/blends/"));
   const wordStart = clips.length;
   const wordPlayback = vm.runInContext("speakWord('cat')", context);
   assert.equal(clips.length, wordStart + 1);
-  assert.ok(clips.at(-1).path.startsWith("/phonics-audio/blends/cat.mp3"));
+  assert.ok(clips.at(-1).path.startsWith("/phonics-audio/words/cat.mp3"));
   clips.at(-1).onended();
   await wordPlayback;
-  assert.equal(clips.length, wordStart + 1, "Joined recorded blend plays once using the phonics voice");
+  assert.equal(clips.length, wordStart + 1, "Complete AI word plays once");
   console.log("Two phonics plays, end-relative 2000ms pause and cancellation checks passed.");
 })().catch(error => { console.error(error); process.exitCode = 1; });
