@@ -31,6 +31,8 @@ jobs:
         run: python tests/check_web_scripts.py
       - name: Check repeated phonics playback
         run: node tests/check_phonics_playback.js
+      - name: Check the shared theme and retired activity
+        run: python tests/check_learning_theme.py
       - name: Check parent controls and independent activities
         run: python -m unittest discover -s tests -p test_*.py -v
       - name: Check installation on the disposable runner

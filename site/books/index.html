@@ -8,7 +8,7 @@
   <style>
     :root{font-family:"Trebuchet MS",system-ui,sans-serif;color:#20345d}
     *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;padding:118px 16px 48px;background:linear-gradient(145deg,#7162eb,#57cee8 58%,#fff1a4);overflow-x:hidden}
+    body{margin:0;min-height:100vh;padding:118px 16px 48px;background:var(--learning-background,#dcd8ff);overflow-x:hidden}
     .library{width:min(1360px,100%);margin:auto;text-align:center}
     .library h1{margin:0;color:#fff;font-size:clamp(2.7rem,7vw,5.4rem);line-height:.95;text-shadow:0 7px 0 #33478c}
     .library>p{position:relative;left:clamp(14px,2vw,32px);font-size:clamp(1rem,2.5vw,1.3rem);font-weight:900}
@@ -47,6 +47,7 @@
     @media(max-width:650px){body{padding:108px 6px 30px}.bookcase{min-height:215px;padding:18px 8px 29px;border-width:11px;border-radius:20px}.shelf-stack{gap:20px}.shelf-row{min-height:185px;padding:10px 5px 16px;gap:9px}.shelf-row:after{left:-9px;right:-9px;height:18px}.shelf-book{max-width:116px;border-radius:2px 5px 5px 2px;box-shadow:-2px 0 0 #4e31ae,3px 4px 6px #462a195f}.shelf-title{min-height:47px;padding:17px 4px 5px;font-size:clamp(.5rem,2.8vw,.72rem);line-height:.98}.shelf-book.long-title .shelf-title{font-size:clamp(.45rem,2.5vw,.65rem)}.reader{padding:70px 6px 10px}.book-spread{height:61vh;min-height:400px}.page{padding:14px 11px}.page p{font-size:clamp(.86rem,3.15vw,1.05rem);line-height:1.35}.page h2{font-size:clamp(1.5rem,6vw,2.4rem)}.page h3{font-size:clamp(1.05rem,4vw,1.55rem)}.page.image-page{padding:6px}.page-btn{min-width:94px;padding:9px 11px;font-size:.86rem}.reader-top{font-size:.9rem}.reader-heading{gap:7px}.read-aloud{padding:7px 9px;font-size:.76rem}.spread-count{min-width:100px;transform:translateX(12px)}}
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
   </style>
+<link rel="stylesheet" href="/assets/learning-theme.css">
 </head>
 <body>
   <main class="library">

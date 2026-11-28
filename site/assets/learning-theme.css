@@ -1,0 +1,34 @@
+/* Shared colour-only page theme for Little Learners. */
+:root {
+  color-scheme: light;
+  --learning-ink: #18315f;
+  --learning-accent: #674fca;
+  --learning-background: linear-gradient(135deg, #dcd8ff 0%, #c7edfa 52%, #dcf4dc 100%);
+}
+html {
+  min-height: 100%;
+  background: #dcd8ff !important;
+}
+body {
+  min-height: 100vh;
+  min-height: 100svh;
+  background: var(--learning-background) !important;
+  background-attachment: scroll !important;
+  background-repeat: no-repeat !important;
+  font-family: "Trebuchet MS", ui-rounded, system-ui, sans-serif !important;
+}
+body::before,
+body::after {
+  content: none !important;
+  display: none !important;
+}
+main.hero > h1,
+main.library > h1,
+main.learning > h1,
+body > main > h1,
+body > header > h1,
+.game-title,
+.games-title {
+  color: var(--learning-ink) !important;
+  text-shadow: none !important;
+}
