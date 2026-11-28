@@ -35,6 +35,26 @@ These content archives are not full machine backups. Save your VPS snapshot and 
 
 The existing CLI `backup` retains its release-publishing workflow. `backup no-books` excludes books.
 
+## Move to a new VPS using your downloaded backup
+
+On your Windows PC, upload the file from Downloads to the **new** VPS. Replace NEW_VPS_IP with its IP:
+
+```powershell
+scp "$env:USERPROFILE\Downloads\little-sounds-sticker-pack.tar.gz" root@NEW_VPS_IP:/root/little-sounds-sticker-pack.tar.gz
+```
+
+Then connect to the new VPS as root and run:
+
+```bash
+curl -fL --retry 3 https://raw.githubusercontent.com/waqaarhussain/little-sounds-kids/main/bootstrap.sh -o /root/little-learners-bootstrap.sh && bash /root/little-learners-bootstrap.sh
+```
+
+The bootstrap finds an uploaded backup at /root/little-sounds-sticker-pack.tar.gz, /root/stickers/little-sounds-sticker-pack.tar.gz or /root/little-learners-backup-*.tar.gz. It validates the manifest before installation, downloads the current source and restores that local archive. If several candidates exist, it asks you to select one explicitly. It does not fall back to an older GitHub Release when a local backup is missing or restoration fails.
+
+Enter the parent and child names and a four-digit PIN when asked. Keep the child names in their original order to map their albums correctly. Add your OpenAI API key again because it is excluded from content backups.
+
+This bootstrap is for a fresh VPS. Existing installations should use update-live. Keep the old VPS until books, narration, phonics audio and both albums have been checked on the new site.
+
 ## Fresh installation
 Use `install.sh` as root on Ubuntu. It asks for the parent profile, two child profiles and four-digit PIN. Existing commands remain available: `generate-stickers`, `generate-book`, `narrate-books`, `cache-phonics`, `repair-book`, `school-dinner-book`, `backup`, `update-live`, and `rollback-live`.
 

@@ -296,12 +296,20 @@ if curl -fsSL --retry 3 --retry-delay 2 "$sticker_backup_url" -o "$work_dir/stic
   echo "Restoring the reusable sticker pack..."
   if python3 /opt/little-sounds/sticker_pack.py restore "$work_dir/sticker-pack.tar.gz"; then
     chown -R www-data:www-data /var/lib/little-sounds
-    chmod -R a+rX /var/www/little-sounds/sticker-images
+    chmod -R a+rX /var/www/little-sounds
     systemctl restart little-sounds
   else
+    if [ "${LITTLE_LEARNERS_REQUIRE_BACKUP:-0}" = "1" ]; then
+      echo "Backup restoration failed. Keep your old VPS and backup file. Installation is incomplete."
+      exit 1
+    fi
     echo "The published backup is from an older setup. Installation will continue; run generate-stickers if stickers are missing."
   fi
 else
+  if [ "${LITTLE_LEARNERS_REQUIRE_BACKUP:-0}" = "1" ]; then
+    echo "Could not read the selected backup. Installation is incomplete."
+    exit 1
+  fi
   echo "No reusable backup is published yet. Run generate-stickers after installation."
 fi
 

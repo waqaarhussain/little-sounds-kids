@@ -20,7 +20,7 @@ jobs:
         run: python -m compileall -q server generate_book.py generate_stickers.py narrate_books.py cache_phonics_audio.py sticker_pack.py tests
       - name: Check shell scripts
         run: |
-          for script in install.sh update-live rollback-live setup-admin generate-book generate-stickers narrate-books backup cache-phonics; do
+          for script in install.sh bootstrap.sh update-live rollback-live setup-admin generate-book generate-stickers narrate-books backup cache-phonics; do
             bash -n "$script"
           done
       - name: Check browser scripts
