@@ -91,6 +91,16 @@ systemctl disable --now little-sounds-test.service 2>/dev/null || true
 rm -f /etc/systemd/system/little-sounds-test.service /etc/little-sounds-test.env
 rm -rf /opt/little-sounds-test /opt/little-sounds-test-venv /var/www/little-sounds-test /var/lib/little-sounds-test
 printf '%s\n' "$main_sha" > "$live_app/source-commit"
+python3 - "$live_site/sticker-generator/index.html" <<'THEMEPY'
+import sys
+from pathlib import Path
+page = Path(sys.argv[1])
+if page.is_file():
+    content = page.read_text()
+    if "/assets/learning-theme.css" not in content:
+        content = content.replace("</head>", '<link rel="stylesheet" href="/assets/learning-theme.css"></head>', 1)
+        page.write_text(content)
+THEMEPY
 chmod -R a+rX "$live_site"
 install -d -m 0750 -o root -g www-data /var/lib/little-sounds-jobs
 /usr/bin/flock /var/lib/little-sounds-jobs/generation.lock python3 "$stage/install_phonics.py" --archive "$stage/references/uk-phonics-recorded.tar.gz"
