@@ -122,7 +122,7 @@
       const total=Math.ceil(active.pages.length/2);byId("previousPage").disabled=current===0;byId("nextPage").textContent=current===total-1?"Again ↻":"Next →";
       byId("spreadCount").textContent=(first+1)+"–"+Math.min(first+2,active.pages.length)+" of "+active.pages.length;
     }
-    function narrationUrl(){return ProfileShell.url("/generated-books/narration/"+encodeURIComponent(active.slug)+"/spread-"+(current+1)+".mp3");}
+    function narrationUrl(){const version=current===7&&active.narration_revision?"?v="+encodeURIComponent(active.narration_revision):"";return ProfileShell.url("/generated-books/narration/"+encodeURIComponent(active.slug)+"/spread-"+(current+1)+".mp3"+version);}
     function finalWordsUrl(){return ProfileShell.url("/generated-books/narration/"+encodeURIComponent(active.slug)+"/spread-8-end.mp3");}
     function updateReadButton(){const button=byId("readAloud");button.classList.toggle("reading",reading);button.setAttribute("aria-pressed",String(reading));button.textContent=reading?"⏹ Stop reading":"🔊 Read aloud";}
     function stopReading(message=""){

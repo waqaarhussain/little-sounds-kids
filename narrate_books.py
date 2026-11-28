@@ -7,6 +7,7 @@ import random
 import re
 import subprocess
 import time
+import tempfile
 from pathlib import Path
 
 from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAI, RateLimitError
@@ -47,7 +48,12 @@ def spoken_text(page):
         return ""
     title = " ".join(str(page.get("title", "")).split())
     text = " ".join(str(page.get("text", "")).split())
-    if page.get("type") in {"text", "end"}:
+    if page.get("type") == "end":
+        closing = title or "The End"
+        if closing[-1] not in ".!?":
+            closing += "."
+        return " ".join(part for part in (text, closing) if part)
+    if page.get("type") == "text":
         return text
     if page.get("type") == "title" and title and title[-1] not in ".!?":
         title += "."
@@ -129,6 +135,35 @@ def create_cached_audio(client, destination, filename, text, label):
         normalised_audio.unlink(missing_ok=True)
 
 
+def write_json_atomic(filename, data):
+    filename.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=filename.parent, delete=False) as stream:
+        temporary = Path(stream.name)
+        json.dump(data, stream, ensure_ascii=False, indent=2)
+        stream.write("\n")
+    try:
+        temporary.chmod(0o644)
+        temporary.replace(filename)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def publish_combined_ending(book):
+    # Publish this flag only after all eight narration clips are ready.
+    metadata = {"combined_ending": True, "narration_revision": "combined-ending-v2"}
+    book_file = BOOK_ROOT / book["slug"] / "book.json"
+    stored_book = json.loads(book_file.read_text()) if book_file.is_file() else dict(book)
+    stored_book.update(metadata)
+    write_json_atomic(book_file, stored_book)
+    if MANIFEST.is_file():
+        manifest = json.loads(MANIFEST.read_text())
+        for item in manifest.get("books", []):
+            if item.get("slug") == book["slug"]:
+                item.update(metadata)
+        write_json_atomic(MANIFEST, manifest)
+    book.update(metadata)
+
+
 def narrate_book(client, book):
     if not valid_book(book):
         raise RuntimeError("Book is not a valid 16-page story.")
@@ -147,15 +182,7 @@ def narrate_book(client, book):
             text,
             f"{book['title']}: narration {spread} of 8",
         )
-    end_page = next((page for page in book["pages"] if page.get("type") == "end"), None)
-    end_title = " ".join(str((end_page or {}).get("title", "The End")).split()) or "The End"
-    made += create_cached_audio(
-        client,
-        destination,
-        "spread-8-end",
-        end_title,
-        f"{book['title']}: final words",
-    )
+    publish_combined_ending(book)
     return made
 
 
