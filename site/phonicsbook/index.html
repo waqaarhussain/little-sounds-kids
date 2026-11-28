@@ -600,6 +600,8 @@
       document.querySelector('meta[name="theme-color"]').setAttribute("content", item.colour);
     }
 
+    const wordAudioRevision = "uk-words-qa-v1-" + Date.now();
+
     function audioSlug(word) {
       return String(word).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     }
@@ -607,13 +609,19 @@
     function playLocalAudio(path, label) {
       if (activeWordAudio) {
         activeWordAudio.pause();
-        activeWordAudio.currentTime = 0;
+        activeWordAudio.removeAttribute("src");
+        activeWordAudio.load();
       }
       const audio = new Audio(ProfileShell.url(path));
       activeWordAudio = audio;
-      audio.play().catch(() => {
-        announcement.textContent = `${label} audio is not cached yet. Ask a grown-up to prepare phonics audio in Parent Admin.`;
-      });
+      const failed = () => {
+        if (activeWordAudio === audio) {
+          announcement.textContent = `${label} audio is not ready. Ask a grown-up to prepare sounds and words in Parent Admin.`;
+        }
+      };
+      audio.onerror = failed;
+      audio.onended = () => { if (activeWordAudio === audio) activeWordAudio = null; };
+      audio.play().catch(failed);
     }
 
     function textSeed(value) {
@@ -718,10 +726,10 @@
           page.querySelectorAll(".picture-card").forEach(other => other.classList.remove("heard"));
           card.classList.add("heard");
           const word = item.items[Number(card.dataset.index)][1];
-          playLocalAudio(`/phonics-audio/words/${audioSlug(word)}.mp3?v=uk-objects-5`, word);
+          playLocalAudio(`/phonics-audio/words/${audioSlug(word)}.mp3?v=${wordAudioRevision}`, word);
         });
       });
-      item.items.forEach(([, word]) => { const audio = new Audio(ProfileShell.url(`/phonics-audio/words/${audioSlug(word)}.mp3?v=uk-objects-5`)); audio.preload = "metadata"; });
+      item.items.forEach(([, word]) => { const audio = new Audio(ProfileShell.url(`/phonics-audio/words/${audioSlug(word)}.mp3?v=${wordAudioRevision}`)); audio.preload = "metadata"; });
       backButton.disabled = current === 0;
       nextButton.textContent = current === letters.length - 1 ? "Start again ↻" : "Next ▶";
       progressBar.style.width = `${((current + 1) / letters.length) * 100}%`;
@@ -771,7 +779,7 @@
         quizChoices.querySelectorAll("button").forEach(choice => choice.disabled = true);
         button.classList.add("right");
         quizStatus.textContent = `Yes! ${quizAnswer}! ⭐`;
-        playLocalAudio(`/phonics-audio/words/${audioSlug(quizAnswer)}.mp3?v=uk-objects-5`, quizAnswer);
+        playLocalAudio(`/phonics-audio/words/${audioSlug(quizAnswer)}.mp3?v=${wordAudioRevision}`, quizAnswer);
         makeConfetti();
         completePhonicsLetter(letters[current].l);
       } else {

@@ -8,6 +8,12 @@ A mobile-friendly family learning website hosted on your own Ubuntu VPS.
 - Generated storybooks with read-aloud narration and separate children's sticker albums.
 - Independent random activity plans for each device. Progress and rewards remain attached to the chosen child.
 
+## Word audio quality
+
+Picture words and blending words use complete, untrimmed audio. Each new clip is decoded and checked for duration, silence, isolated pops and excessive digital clipping. A transcription check verifies the spoken word before publication. The expected word is not supplied to the transcriber as a hint. Invalid output is retried at most twice and never replaces a saved clip. These checks catch common defects; they do not guarantee accent or pronunciation quality.
+
+Run `cache-phonics` or use Parent Admin to audit the old word cache. Valid older clips are checked and reused; failed ones are regenerated. Successful check metadata and content checksums are saved with the cache, so unchanged validated clips are reused without another API check. Whole-word checks use the OpenAI API as well as generation. Recorded letter phonemes and book narration are separate.
+
 ## Parent controls
 Open the settings cog or `/admin/` and enter your existing parent PIN. Create and download a full content backup, generate stickers or a book from a story idea, narrate books, and prepare phonics audio.
 
