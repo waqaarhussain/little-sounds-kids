@@ -19,12 +19,12 @@ jobs:
       - name: Install audio and web test tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg nginx
+          sudo apt-get install -y -qq ffmpeg nginx rclone
       - name: Compile Python sources
-        run: python -m compileall -q server install_phonics.py generate_book.py generate_stickers.py narrate_books.py cache_phonics_audio.py sticker_pack.py tests
+        run: python -m compileall -q server install_phonics.py generate_book.py generate_stickers.py narrate_books.py cache_phonics_audio.py sticker_pack.py cloud_state.py onedrive_backup.py tests
       - name: Check shell scripts
         run: |
-          for script in install.sh bootstrap.sh update-live rollback-live setup-admin generate-book generate-stickers narrate-books backup cache-phonics; do
+          for script in install.sh install-cloud-backup cloud-backup bootstrap.sh update-live rollback-live setup-admin generate-book generate-stickers narrate-books backup cache-phonics; do
             bash -n "$script"
           done
       - name: Check browser scripts

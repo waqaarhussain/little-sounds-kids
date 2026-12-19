@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+install -d -m 0755 /opt/little-learners-cloud
+install -m 0644 "$source_dir/onedrive_backup.py" "$source_dir/cloud_state.py" /opt/little-learners-cloud/
+install -m 0755 "$source_dir/cloud-backup" /usr/local/bin/cloud-backup

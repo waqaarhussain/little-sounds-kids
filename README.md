@@ -42,6 +42,41 @@ Accept the offered code snapshot. This installs the current main branch, configu
 
 Keep the current OpenAI-hosted copy until the VPS version has been checked.
 
+## Automatic OneDrive backup (midnight UK time)
+
+On an existing VPS:
+
+```bash
+update-live
+cloud-backup setup
+```
+
+Like the n8n backup, setup prints a Windows PowerShell command that opens personal Microsoft sign-in/MFA without installing an app. Paste the copied token into the **hidden VPS prompt**, then paste your OneDrive folder link or enter a folder path (default: `Backups/Little Learners`). A separate `little-learners-v1` subfolder is used regardless of the folder selected; n8n files are never touched. Choose and save a recovery password outside the VPS. The first backup is uploaded and downloaded again to verify its checksum before scheduling daily backups at 00:00 Europe/London. The service waits for current sticker/book/audio generation to finish, and keeps the website online during normal snapshots using SQLite's online backup API.
+
+- The encrypted snapshot contains the actual progress/rewards database, profiles and PIN, private sticker catalogue, generated books and narration, cached phonics, saved OpenAI key (if present), and parent job history. Pending generation jobs are marked stopped on restore so they can be retried. Old downloadable backup jobs and admin sessions are not migrated.
+- Thirty verified daily snapshots are retained in OneDrive and two automatic snapshots locally in a root-private directory. Failed uploads do not replace the last completed backup. No cloud backups, PINs, API keys or OneDrive credentials are uploaded to GitHub. Local automatic snapshots contain secrets and must remain private.
+- The restore installs the current GitHub source, then restores the saved application data before starting services. It is not a disk image; custom server packages, firewall/TLS configuration and browser-only local storage are not included.
+
+Commands:
+
+```bash
+cloud-backup now
+cloud-backup status
+cloud-backup disable
+cloud-backup enable
+cloud-backup reset
+```
+
+`reset` disconnects OneDrive locally without deleting historical backups. Use `cloud-backup setup` again if Microsoft revokes access. The previous local backup and Windows migration helpers are still supported.
+
+On a **fresh Ubuntu VPS**, download and restore the latest verified encrypted snapshot automatically:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/waqaarhussain/little-sounds-kids/main/bootstrap.sh -o /root/little-learners-bootstrap.sh && bash /root/little-learners-bootstrap.sh --restore-onedrive
+```
+
+Sign in to the same personal OneDrive, enter the same folder link/path and recovery password. The archive is checked and safely unpacked before installation. After restore, the midnight schedule is reconnected automatically. Keep the old VPS until you've checked the restored books, stickers and progress.
+
 ## Backups
 The parent backup includes sticker originals, served pictures, sticker albums, activity memory, staged stickers, cached phonics and generated books including their audio. Profile names in album records are anonymised. Story text inside books is retained. API keys and the parent PIN are excluded.
 

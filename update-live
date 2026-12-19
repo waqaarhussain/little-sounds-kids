@@ -25,8 +25,8 @@ if [ "${LITTLE_SOUNDS_UPDATE_REEXEC:-0}" != "1" ] && ! cmp -s "$stage/update-liv
   exit $?
 fi
 
-python3 -m compileall -q "$stage/server" "$stage/generate_book.py" "$stage/generate_stickers.py" "$stage/narrate_books.py" "$stage/cache_phonics_audio.py" "$stage/sticker_pack.py"
-for script in install.sh setup-admin generate-book school-dinner-book narrate-books repair-book clean cache-phonics update-live rollback-live reset-vps; do
+python3 -m compileall -q "$stage/server" "$stage/generate_book.py" "$stage/generate_stickers.py" "$stage/narrate_books.py" "$stage/cache_phonics_audio.py" "$stage/sticker_pack.py" "$stage/onedrive_backup.py" "$stage/cloud_state.py"
+for script in install.sh install-cloud-backup cloud-backup setup-admin generate-book school-dinner-book narrate-books repair-book clean cache-phonics update-live rollback-live reset-vps; do
   bash -n "$stage/$script"
 done
 
@@ -117,6 +117,9 @@ for attempt in 1 2 3 4 5 6 7 8 9 10; do
 done
 if [ "$healthy" != true ]; then rollback_failed_update; exit 1; fi
 trap - ERR
+
+# Cloud backup is independent of code rollbacks and uses its own private configuration.
+bash "$stage/install-cloud-backup"
 
 find "$snapshot_root" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' | sort -rn | tail -n +6 | cut -d' ' -f2- | xargs -r rm -rf
 echo "Live is now running build $main_sha. Little Learners is ready. Sticker albums, books and cached phonics audio were preserved."

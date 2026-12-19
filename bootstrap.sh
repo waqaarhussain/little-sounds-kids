@@ -11,6 +11,22 @@ for command in curl tar python3; do
   command -v "$command" >/dev/null || { echo "Install $command before continuing."; exit 1; }
 done
 
+if [ "${1:-}" = "--restore-onedrive" ]; then
+  [ "$#" = 1 ] || { echo "Use --restore-onedrive on its own."; exit 1; }
+  source_dir="$(mktemp -d /tmp/little-learners-cloud-bootstrap.XXXXXX)"
+  trap 'rm -rf "$source_dir"' EXIT
+  repository="waqaarhussain/little-sounds-kids"
+  curl -fsSL --retry 3 "https://api.github.com/repos/$repository/branches/main" -o "$source_dir/head.json"
+  source_sha="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["commit"]["sha"])' "$source_dir/head.json")"
+  [[ "$source_sha" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid source commit."; exit 1; }
+  curl -fL --retry 3 "https://api.github.com/repos/$repository/tarball/$source_sha" -o "$source_dir/source.tar.gz"
+  mkdir "$source_dir/source"
+  tar -xzf "$source_dir/source.tar.gz" --strip-components=1 -C "$source_dir/source"
+  LITTLE_SOUNDS_SOURCE_COMMIT="$source_sha" python3 "$source_dir/source/onedrive_backup.py" restore
+  exit $?
+fi
+if [ "$#" != 0 ]; then echo "Use: bootstrap.sh [--restore-onedrive]"; exit 1; fi
+
 backup_path="${LITTLE_LEARNERS_BACKUP:-}"
 if [ -z "$backup_path" ]; then
   candidates=()

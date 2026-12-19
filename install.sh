@@ -79,6 +79,7 @@ install -m 0755 "$installer_dir/cache-phonics" /usr/local/bin/cache-phonics
 install -m 0755 "$installer_dir/cache-phonics" /usr/local/bin/cache-words
 install -m 0755 "$installer_dir/sticker_pack.py" /opt/little-sounds/sticker_pack.py
 install -m 0755 "$installer_dir/backup" /usr/local/bin/backup
+bash "$installer_dir/install-cloud-backup"
 install -m 0755 "$installer_dir/update-live" /usr/local/bin/update-live
 install -m 0755 "$installer_dir/rollback-live" /usr/local/bin/rollback-live
 install -m 0755 "$installer_dir/reset-vps" /usr/local/bin/reset-vps
@@ -278,6 +279,9 @@ NGINX
 
 ln -sfn /etc/nginx/sites-available/little-sounds /etc/nginx/sites-enabled/little-sounds
 rm -f /etc/nginx/sites-enabled/default
+if [ -n "${LITTLE_LEARNERS_CLOUD_RESTORE_DIR:-}" ]; then
+  /usr/bin/python3 "$installer_dir/cloud_state.py" apply "$LITTLE_LEARNERS_CLOUD_RESTORE_DIR"
+fi
 bash "$installer_dir/setup-admin"
 systemctl daemon-reload
 systemctl enable --now little-sounds nginx
@@ -294,7 +298,9 @@ for attempt in 1 2 3 4 5 6 7 8 9 10; do
   sleep 1
 done
 
-if curl -fsSL --retry 3 --retry-delay 2 "$sticker_backup_url" -o "$work_dir/sticker-pack.tar.gz"; then
+if [ -n "${LITTLE_LEARNERS_CLOUD_RESTORE_DIR:-}" ]; then
+  echo "Encrypted cloud snapshot restored. Skipping public sticker release."
+elif curl -fsSL --retry 3 --retry-delay 2 "$sticker_backup_url" -o "$work_dir/sticker-pack.tar.gz"; then
   echo "Restoring the reusable sticker pack..."
   if python3 /opt/little-sounds/sticker_pack.py restore "$work_dir/sticker-pack.tar.gz"; then
     chown -R www-data:www-data /var/lib/little-sounds
@@ -359,6 +365,7 @@ echo "Keep generated stories but replace their pictures: repair-book"
 echo "Remove all books and narration, but remember old stories: clean"
 echo "Save stickers, albums, game memory and generated books: backup"
 echo "Save everything except generated books: backup no-books"
+echo "Daily encrypted OneDrive backup: cloud-backup setup"
 echo "Prepare UK phonics and object-word audio: cache-phonics"
 echo "Future live updates: update-live (offers a rollback snapshot first)."
 echo "Restore the newest snapshot: rollback-live"
