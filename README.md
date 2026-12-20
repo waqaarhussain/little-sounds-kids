@@ -2,6 +2,16 @@
 
 A mobile-friendly family learning website hosted on your own Ubuntu VPS.
 
+## Fresh VPS installation with OneDrive restore
+
+On a **fresh Ubuntu VPS**, download and restore the latest verified encrypted snapshot automatically:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/waqaarhussain/little-sounds-kids/main/bootstrap.sh -o /root/little-learners-bootstrap.sh && bash /root/little-learners-bootstrap.sh --restore-onedrive
+```
+
+Sign in to the same personal OneDrive, enter the same folder link/path and recovery password. The archive is checked and safely unpacked before installation. After restore, the midnight schedule is reconnected automatically. Keep the old VPS until you've checked the restored books, stickers and progress.
+
 ## Learning
 - UK English phonics A to Z, letter teams including sh, ch, ck, th, ng, and blending practice at `/sounds/`.
 - Picture phonics, handwriting, counting, pairs, sorting, patterns, comparisons, letter and number activities.
@@ -69,13 +79,7 @@ cloud-backup reset
 
 `reset` disconnects OneDrive locally without deleting historical backups. Use `cloud-backup setup` again if Microsoft revokes access. The previous local backup and Windows migration helpers are still supported.
 
-On a **fresh Ubuntu VPS**, download and restore the latest verified encrypted snapshot automatically:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/waqaarhussain/little-sounds-kids/main/bootstrap.sh -o /root/little-learners-bootstrap.sh && bash /root/little-learners-bootstrap.sh --restore-onedrive
-```
-
-Sign in to the same personal OneDrive, enter the same folder link/path and recovery password. The archive is checked and safely unpacked before installation. After restore, the midnight schedule is reconnected automatically. Keep the old VPS until you've checked the restored books, stickers and progress.
+For migration, follow [Fresh VPS installation with OneDrive restore](#fresh-vps-installation-with-onedrive-restore) at the top of this README.
 
 ## Backups
 The parent backup includes sticker originals, served pictures, sticker albums, activity memory, staged stickers, cached phonics and generated books including their audio. Profile names in album records are anonymised. Story text inside books is retained. API keys and the parent PIN are excluded.
