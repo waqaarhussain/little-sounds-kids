@@ -4,6 +4,9 @@ A mobile-friendly family learning website hosted on your own Ubuntu VPS.
 
 ## Fresh VPS installation with OneDrive restore
 
+Central backup policy, inventory, and shared Windows sign-in helper: [onedrive-backup](https://github.com/waqaarhussain/onedrive-backup). New OneDrive setup uses the central helper URL with this VPS's installed rclone version. Existing OneDrive connections, encrypted archive format and daily 00:00 Europe/London schedule are unchanged. Existing installations receive the new command after the normal application update; the legacy helper remains compatible.
+
+
 On a **fresh Ubuntu VPS**, download and restore the latest verified encrypted snapshot automatically:
 
 ```bash
